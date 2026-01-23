@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { StepProgress } from '../ProgressBar'
 
 const mockMappings = [
   { id: 'MAP-001', obligationId: 'OBL-001', statement: 'Maintain detailed records of all data processing activities', pattern: 'Threshold Check', dataSource: 'ProcessingLog', frequency: 'Daily', priority: 'High', lastExecuted: '2024-01-20 09:30', status: 'Success' },
@@ -28,30 +29,45 @@ const StepIndicator = ({ currentStep }) => {
     { num: 4, label: 'Summary', desc: 'Review and activate' },
   ]
 
+  const stepInfo = [
+    { label: 'Pattern' },
+    { label: 'Connection' },
+    { label: 'Validation' },
+    { label: 'Summary' },
+  ]
+
   return (
-    <div className="flex items-center justify-between mb-8">
-      {steps.map((step, idx) => (
-        <React.Fragment key={step.num}>
-          <div className="flex flex-col items-center">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-              currentStep > step.num ? 'bg-green-100 text-green-700 border-2 border-green-700' :
-              currentStep === step.num ? 'bg-primary text-white border-2 border-primary' :
-              'bg-light-grey text-grey border-2 border-gray-300'
-            }`}>
-              {currentStep > step.num ? '✓' : step.num}
-            </div>
-            <div className="text-center mt-2">
-              <p className="text-xs font-semibold text-title-text">{step.label}</p>
-              <p className="text-xs text-grey">{step.desc}</p>
-            </div>
+    <div className="space-y-4">
+      {/* Visual step progress with enhanced styling */}
+      <StepProgress
+        currentStep={currentStep}
+        totalSteps={4}
+        steps={stepInfo}
+        showStepLabels={true}
+        showPercentage={false}
+        variant="primary"
+      />
+
+      {/* Detailed step information */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        {steps.map((step, idx) => (
+          <div
+            key={step.num}
+            className={`p-3 rounded-lg border transition-all ${
+              currentStep > step.num
+                ? 'bg-green-50 border-green-300'
+                : currentStep === step.num
+                ? 'bg-blue-50 border-blue-300 shadow-md'
+                : 'bg-gray-50 border-gray-300'
+            }`}
+          >
+            <p className="text-xs font-bold text-title-text mb-1">
+              {currentStep > step.num ? '✓' : '●'} {step.label}
+            </p>
+            <p className="text-xs text-grey leading-snug">{step.desc}</p>
           </div>
-          {idx < steps.length - 1 && (
-            <div className={`flex-1 h-1 mx-2 mb-6 rounded-full ${
-              currentStep > step.num ? 'bg-green-100' : 'bg-light-grey'
-            }`} />
-          )}
-        </React.Fragment>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }

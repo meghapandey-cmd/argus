@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import ProgressBar, { MultiStatProgress } from '../ProgressBar'
 
 const mockBundles = [
   { id: 'BUN-001', name: 'Q4 2023 Audit Package', timestamp: '2024-01-15 14:30', generatedBy: 'Admin User', generatedFor: 'External Auditor', period: '2023-10-01 to 2023-12-31', institution: 'Bank A', regulations: 'GDPR, PCI-DSS', executions: 45, obligations: 128, size: '2.3 MB', hash: 'a3f2e8c1...', files: [{ name: 'Execution Summary', count: 45, size: '250 KB' }, { name: 'Control Results', count: 128, size: '1.8 MB' }, { name: 'Exceptions', count: 12, size: '400 KB' }, { name: 'Audit Trail', count: 324, size: '650 KB' }] },
@@ -28,50 +29,56 @@ export default function AuditExportTab() {
   const [showProgress, setShowProgress] = useState(false)
   const [progress, setProgress] = useState(0)
   const [currentStep, setCurrentStep] = useState('Initializing bundle generation...')
+  const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [elapsedTime, setElapsedTime] = useState('0s')
   const [showSummary, setShowSummary] = useState(false)
   const [selectedBundle, setSelectedBundle] = useState(null)
   const [expandedBundle, setExpandedBundle] = useState(null)
 
+  const bundleSteps = [
+    { label: 'Initializing', desc: 'Preparing bundle generation...' },
+    { label: 'Collecting Data', desc: 'Gathering execution data...' },
+    { label: 'Processing Results', desc: 'Processing control results...' },
+    { label: 'Compiling Records', desc: 'Compiling exception records...' },
+    { label: 'Audit Trail', desc: 'Generating audit trail...' },
+    { label: 'Report', desc: 'Creating summary report...' },
+    { label: 'Verification', desc: 'Verifying bundle integrity...' },
+    { label: 'Finalizing', desc: 'Finalizing bundle...' },
+  ]
+
   const handleGenerateBundle = () => {
     setShowProgress(true)
     setShowCreateModal(false)
     setProgress(0)
+    setCurrentStepIndex(0)
     setElapsedTime('0s')
     let current = 0
     let seconds = 0
-    
+
     const timerInterval = setInterval(() => {
       seconds += 1
-      setElapsedTime(`${seconds}s`)
+      const mins = Math.floor(seconds / 60)
+      const secs = seconds % 60
+      setElapsedTime(`${mins}m ${secs}s`)
     }, 1000)
-
-    const steps = [
-      'Initializing bundle generation...',
-      'Collecting execution data...',
-      'Processing control results...',
-      'Compiling exception records...',
-      'Generating audit trail...',
-      'Creating summary report...',
-      'Verifying bundle integrity...',
-      'Finalizing bundle...',
-    ]
 
     const interval = setInterval(() => {
       current += Math.random() * 12
-      const stepIndex = Math.floor((current / 100) * steps.length)
-      if (stepIndex < steps.length) {
-        setCurrentStep(steps[stepIndex])
+      const stepIndex = Math.floor((current / 100) * bundleSteps.length)
+      if (stepIndex < bundleSteps.length) {
+        setCurrentStepIndex(stepIndex)
+        setCurrentStep(bundleSteps[stepIndex].label)
       }
       if (current >= 100) {
         clearInterval(interval)
         clearInterval(timerInterval)
         setProgress(100)
-        setCurrentStep('Bundle generation complete!')
+        setCurrentStepIndex(bundleSteps.length - 1)
+        setCurrentStep('Complete!')
         setTimeout(() => {
           setShowProgress(false)
           setShowSummary(true)
-        }, 500)
+        }, 800)
       } else {
         setProgress(Math.min(current, 99))
       }
@@ -414,58 +421,153 @@ export default function AuditExportTab() {
       {/* Bundle Generation Progress Modal */}
       {showProgress && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-8 space-y-6">
-            <div>
-              <h3 className="text-2xl font-bold text-title-text mb-2">Bundle Generation in Progress</h3>
-              <div className="text-sm text-grey">{bundleName}</div>
+          <div className="bg-white rounded-xl max-w-2xl w-full p-8 space-y-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h3 className="text-2xl font-bold text-title-text mb-1">📦 Bundle Generation</h3>
+              <p className="text-sm text-grey">{bundleName || 'Your audit bundle'}</p>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-title-text">Progress</span>
-                <span className="text-lg font-bold text-primary">{Math.round(progress)}%</span>
+            {/* Main Progress Bar */}
+            <div className="space-y-4 p-6 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+              <ProgressBar
+                percentage={Math.round(progress)}
+                label="Overall Progress"
+                showPercentage={true}
+                variant={progress >= 100 ? 'success' : 'primary'}
+                size="large"
+                showLabel={true}
+              />
+            </div>
+
+            {/* Step Information */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="text-xs text-grey mb-1">Current Step</div>
+                <div className="text-sm font-bold text-title-text">{currentStepIndex + 1} of {bundleSteps.length}</div>
               </div>
-              <div className="w-full bg-light-grey rounded-full h-4 overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-primary to-blue-500 h-4 rounded-full transition-all duration-300"
-                  style={{ width: `${progress}%` }}
-                />
+              <div className="p-3 bg-purple-50 rounded-lg border border-purple-200">
+                <div className="text-xs text-grey mb-1">Status</div>
+                <div className="text-sm font-bold text-title-text">{currentStep}</div>
+              </div>
+              <div className="p-3 bg-green-50 rounded-lg border border-green-200">
+                <div className="text-xs text-grey mb-1">Elapsed Time</div>
+                <div className="text-sm font-bold text-title-text">⏱ {elapsedTime}</div>
+              </div>
+              <div className="p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+                <div className="text-xs text-grey mb-1">Est. Remaining</div>
+                <div className="text-sm font-bold text-title-text">~{Math.max(1, Math.round((100 - progress) / 15))}s</div>
               </div>
             </div>
 
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-content-text font-semibold">Current Step</span>
-                <span className="text-primary">{currentStep}</span>
+            {/* Step Progress Visualization */}
+            <div className="space-y-3">
+              <h4 className="text-sm font-bold text-title-text">Processing Steps</h4>
+              <div className="space-y-2">
+                {bundleSteps.map((step, idx) => {
+                  const isCompleted = idx < currentStepIndex
+                  const isCurrent = idx === currentStepIndex
+                  const isPending = idx > currentStepIndex
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+                        isCompleted
+                          ? 'bg-green-50 border-green-200'
+                          : isCurrent
+                          ? 'bg-blue-100 border-blue-300 shadow-sm'
+                          : 'bg-light-grey border-gray-200 opacity-60'
+                      }`}
+                    >
+                      <div
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                          isCompleted
+                            ? 'bg-green-500 text-white'
+                            : isCurrent
+                            ? 'bg-blue-500 text-white animate-pulse'
+                            : 'bg-grey text-white'
+                        }`}
+                      >
+                        {isCompleted ? '✓' : isCurrent ? '●' : idx + 1}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-title-text">{step.label}</p>
+                        <p className="text-xs text-grey">{step.desc}</p>
+                      </div>
+                      {isCurrent && (
+                        <div className="animate-spin">⚙️</div>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-content-text font-semibold">Elapsed Time</span>
-                <span className="text-title-text font-mono">{elapsedTime}</span>
+            </div>
+
+            {/* Message */}
+            <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200 flex items-center gap-3">
+              <span className="text-lg">ℹ️</span>
+              <p className="text-sm text-yellow-800">
+                {progress >= 100
+                  ? 'Bundle generation complete! Download will start shortly.'
+                  : 'Please do not close this dialog while generation is in progress.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bundle Summary Modal */}
+      {showSummary && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+            <div className="text-center">
+              <div className="text-5xl mb-3">✓</div>
+              <h3 className="text-2xl font-bold text-title-text mb-2">Bundle Generated Successfully!</h3>
+              <p className="text-content-text">Your audit bundle is ready for download</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 p-6 bg-green-50 rounded-lg border border-green-200">
+              <div>
+                <div className="text-xs text-grey mb-1">Bundle Name</div>
+                <div className="text-sm font-bold text-title-text">{bundleName}</div>
+              </div>
+              <div>
+                <div className="text-xs text-grey mb-1">Total Size</div>
+                <div className="text-sm font-bold text-title-text">3.2 MB</div>
+              </div>
+              <div>
+                <div className="text-xs text-grey mb-1">Generation Time</div>
+                <div className="text-sm font-bold text-title-text">{elapsedTime}</div>
+              </div>
+              <div>
+                <div className="text-xs text-grey mb-1">Files Included</div>
+                <div className="text-sm font-bold text-title-text">6 Files</div>
               </div>
             </div>
 
             <div className="space-y-2">
-              {[
-                { threshold: 12, text: 'Initializing bundle generation' },
-                { threshold: 25, text: 'Collecting execution data' },
-                { threshold: 50, text: 'Processing control results' },
-                { threshold: 75, text: 'Generating reports' },
-                { threshold: 95, text: 'Finalizing bundle' },
-              ].map((step, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-sm">
-                  <span className={progress >= step.threshold ? 'text-success' : 'text-grey'}>✓</span>
-                  <span className={progress >= step.threshold ? 'text-content-text' : 'text-grey'}>{step.text}</span>
-                </div>
-              ))}
+              <p className="text-sm font-semibold text-title-text">Bundle Contents:</p>
+              <ul className="space-y-1 text-sm text-content-text">
+                <li className="flex items-center gap-2">✓ Execution Summary Report</li>
+                <li className="flex items-center gap-2">✓ Control Results & Evidence</li>
+                <li className="flex items-center gap-2">✓ Exception Records</li>
+                <li className="flex items-center gap-2">✓ Audit Trail Log</li>
+                <li className="flex items-center gap-2">✓ Compliance Statistics</li>
+                <li className="flex items-center gap-2">✓ Traceability Matrix</li>
+              </ul>
             </div>
 
-            <button
-              disabled={progress < 100}
-              onClick={() => setShowProgress(false)}
-              className="w-full px-4 py-2.5 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
-            >
-              {progress === 100 ? 'Close' : 'Generating...'}
-            </button>
+            <div className="flex gap-3 pt-4 border-t border-gray-200">
+              <button
+                onClick={() => setShowSummary(false)}
+                className="px-6 py-2 border border-gray-300 text-title-text rounded-lg hover:bg-light-grey transition-colors"
+              >
+                Close
+              </button>
+              <button className="flex-1 px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors font-medium flex items-center justify-center gap-2">
+                ⬇ Download Bundle
+              </button>
+            </div>
           </div>
         </div>
       )}

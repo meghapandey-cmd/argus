@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import ProgressBar, { MultiStatProgress } from '../ProgressBar'
 
 export default function RegulationIntegrationTab() {
   const [regulations, setRegulations] = useState([
@@ -20,7 +21,10 @@ export default function RegulationIntegrationTab() {
     primaryArticles: '',
   })
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [processingProgress, setProcessingProgress] = useState(0)
+  const [processingElapsedTime, setProcessingElapsedTime] = useState('0s')
   const [isUploading, setIsUploading] = useState(false)
+  const [isProcessing, setIsProcessing] = useState(false)
 
   // Filter and sort regulations
   let filteredRegulations = regulations.filter(reg => {
@@ -59,49 +63,81 @@ export default function RegulationIntegrationTab() {
 
     setIsUploading(true)
     setUploadProgress(0)
+    let uploadCurrent = 0
 
     // Simulate upload progress
-    const interval = setInterval(() => {
-      setUploadProgress(prev => {
-        if (prev >= 95) {
-          clearInterval(interval)
-          return prev
-        }
-        return prev + Math.random() * 30
-      })
-    }, 300)
-
-    // Simulate upload completion after 2 seconds
-    setTimeout(() => {
-      clearInterval(interval)
-      setUploadProgress(100)
-      
-      // Add new regulation to list
-      const newRegulation = {
-        id: `REG-${String(regulations.length + 1).padStart(3, '0')}`,
-        title: formData.title,
-        version: '1.0',
-        status: 'draft',
-        uploadDate: new Date().toISOString().split('T')[0],
-        obligationsCount: 0,
+    const uploadInterval = setInterval(() => {
+      uploadCurrent += Math.random() * 25
+      if (uploadCurrent >= 95) {
+        uploadCurrent = 95
       }
+      setUploadProgress(uploadCurrent)
       
-      setRegulations(prev => [newRegulation, ...prev])
+      if (uploadCurrent >= 100) {
+        clearInterval(uploadInterval)
+      }
+    }, 200)
+
+    // After upload completes, start processing
+    setTimeout(() => {
+      clearInterval(uploadInterval)
+      setUploadProgress(100)
+      setIsUploading(false)
       
-      // Reset form
-      setTimeout(() => {
-        setFormData({
-          file: null,
-          title: '',
-          jurisdiction: '',
-          regulationType: '',
-          effectiveDate: '',
-          primaryArticles: '',
-        })
-        setUploadProgress(0)
-        setIsUploading(false)
-      }, 500)
-    }, 2000)
+      // Start document processing
+      setIsProcessing(true)
+      setProcessingProgress(0)
+      setProcessingElapsedTime('0s')
+      let processingCurrent = 0
+      let seconds = 0
+
+      const timerInterval = setInterval(() => {
+        seconds += 1
+        setProcessingElapsedTime(`${seconds}s`)
+      }, 1000)
+
+      const processingInterval = setInterval(() => {
+        processingCurrent += Math.random() * 20
+        if (processingCurrent >= 100) {
+          clearInterval(processingInterval)
+          clearInterval(timerInterval)
+          setProcessingProgress(100)
+          setProcessingElapsedTime(`${seconds}s`)
+
+          // Complete processing
+          setTimeout(() => {
+            const newRegulation = {
+              id: `REG-${String(regulations.length + 1).padStart(3, '0')}`,
+              title: formData.title,
+              version: '1.0',
+              status: 'draft',
+              uploadDate: new Date().toISOString().split('T')[0],
+              obligationsCount: Math.floor(Math.random() * 150 + 50),
+            }
+
+            setRegulations(prev => [newRegulation, ...prev])
+
+            // Reset form
+            setTimeout(() => {
+              setFormData({
+                file: null,
+                title: '',
+                jurisdiction: '',
+                regulationType: '',
+                effectiveDate: '',
+                primaryArticles: '',
+              })
+              setUploadProgress(0)
+              setProcessingProgress(0)
+              setProcessingElapsedTime('0s')
+              setIsProcessing(false)
+            }, 800)
+          }, 500)
+          return
+        }
+        setProcessingProgress(Math.min(processingCurrent, 99))
+      }, 300)
+    }, 1500)
   }
 
   const handleCancel = () => {
@@ -114,7 +150,10 @@ export default function RegulationIntegrationTab() {
       primaryArticles: '',
     })
     setUploadProgress(0)
+    setProcessingProgress(0)
+    setProcessingElapsedTime('0s')
     setIsUploading(false)
+    setIsProcessing(false)
   }
 
   return (
@@ -234,18 +273,196 @@ export default function RegulationIntegrationTab() {
             </div>
           </div>
 
-          {/* Upload Progress */}
+          {/* Phase 1: File Upload Progress */}
           {isUploading && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-title-text">Uploading and processing document...</span>
-                <span className="text-sm text-grey">{Math.round(uploadProgress)}%</span>
+            <div className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border border-blue-200 shadow-md">
+              {/* Header */}
+              <div className="mb-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="flex gap-1">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
+                  </div>
+                  <h3 className="text-lg font-bold text-blue-700">📤 Uploading File</h3>
+                </div>
+                <p className="text-sm text-grey">Transferring document to secure server...</p>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div
-                  className="bg-primary h-2 rounded-full transition-all duration-300"
-                  style={{ width: `${uploadProgress}%` }}
-                />
+
+              {/* File Info */}
+              <div className="mb-6 p-3 bg-white rounded-lg border border-blue-100">
+                <p className="text-sm font-semibold text-title-text truncate">{formData.file?.name || 'File'}</p>
+                <p className="text-xs text-grey mt-1">{formData.title} • {formData.jurisdiction}</p>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-semibold text-title-text">Progress</span>
+                  <span className="text-lg font-bold text-blue-600">{Math.round(uploadProgress)}%</span>
+                </div>
+                <div className="relative w-full h-4 bg-white rounded-full overflow-hidden border border-blue-300">
+                  <div
+                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all duration-300 shadow-md"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                  <div className="absolute inset-0 bg-white opacity-10 animate-pulse rounded-full" />
+                </div>
+              </div>
+
+              {/* Status */}
+              <p className="text-xs text-grey text-center mt-4">
+                {uploadProgress < 50 ? '⏳ Connecting to server...' : uploadProgress < 90 ? '📤 Uploading document...' : '✓ Almost done...'}
+              </p>
+            </div>
+          )}
+
+          {/* Phase 2: AI Analysis Progress */}
+          {isProcessing && (
+            <div className="mt-8 p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border border-indigo-200 shadow-md">
+              {/* Header */}
+              <div className="mb-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="flex gap-1">
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
+                  </div>
+                  <h3 className="text-lg font-bold text-indigo-700">🤖 AI Analysis Running</h3>
+                </div>
+                <p className="text-sm text-grey">Processing regulatory framework with advanced AI...</p>
+              </div>
+
+              {/* Overall Progress */}
+              <div className="mb-6 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-title-text">Overall Progress</span>
+                  <span className="text-lg font-bold text-indigo-600">{Math.round(processingProgress)}%</span>
+                </div>
+                <div className="relative w-full h-4 bg-white rounded-full overflow-hidden border border-indigo-300">
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-300 shadow-md"
+                    style={{ width: `${processingProgress}%` }}
+                  />
+                  <div className="absolute inset-0 bg-white opacity-10 animate-pulse rounded-full" />
+                </div>
+              </div>
+
+              {/* Analysis Steps Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                {/* Step 1: Text Extraction */}
+                <div className={`p-3 rounded-lg border-2 transition-all ${
+                  processingProgress >= 20
+                    ? 'bg-green-50 border-green-400 shadow-sm'
+                    : processingProgress >= 8
+                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
+                    : 'bg-white border-gray-300'
+                }`}>
+                  <div className="text-center">
+                    <div className="text-2xl mb-1">
+                      {processingProgress >= 20 ? '✓' : processingProgress >= 8 ? '⚡' : '○'}
+                    </div>
+                    <p className="text-xs font-bold text-title-text">Text Extract</p>
+                    <p className="text-xs text-grey mt-1">Parsing</p>
+                  </div>
+                </div>
+
+                {/* Step 2: Structure Analysis */}
+                <div className={`p-3 rounded-lg border-2 transition-all ${
+                  processingProgress >= 45
+                    ? 'bg-green-50 border-green-400 shadow-sm'
+                    : processingProgress >= 25
+                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
+                    : 'bg-white border-gray-300'
+                }`}>
+                  <div className="text-center">
+                    <div className="text-2xl mb-1">
+                      {processingProgress >= 45 ? '✓' : processingProgress >= 25 ? '⚡' : '○'}
+                    </div>
+                    <p className="text-xs font-bold text-title-text">Structure</p>
+                    <p className="text-xs text-grey mt-1">Analyzing</p>
+                  </div>
+                </div>
+
+                {/* Step 3: Article Mapping */}
+                <div className={`p-3 rounded-lg border-2 transition-all ${
+                  processingProgress >= 70
+                    ? 'bg-green-50 border-green-400 shadow-sm'
+                    : processingProgress >= 50
+                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
+                    : 'bg-white border-gray-300'
+                }`}>
+                  <div className="text-center">
+                    <div className="text-2xl mb-1">
+                      {processingProgress >= 70 ? '✓' : processingProgress >= 50 ? '⚡' : '○'}
+                    </div>
+                    <p className="text-xs font-bold text-title-text">Articles</p>
+                    <p className="text-xs text-grey mt-1">Mapping</p>
+                  </div>
+                </div>
+
+                {/* Step 4: Report Generation */}
+                <div className={`p-3 rounded-lg border-2 transition-all ${
+                  processingProgress >= 100
+                    ? 'bg-green-50 border-green-400 shadow-sm'
+                    : processingProgress >= 75
+                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
+                    : 'bg-white border-gray-300'
+                }`}>
+                  <div className="text-center">
+                    <div className="text-2xl mb-1">
+                      {processingProgress >= 100 ? '✓' : processingProgress >= 75 ? '⚡' : '○'}
+                    </div>
+                    <p className="text-xs font-bold text-title-text">Report</p>
+                    <p className="text-xs text-grey mt-1">Generating</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* AI Insights Panel */}
+              <div className="p-4 bg-white rounded-lg border border-purple-200 mb-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg">💡</span>
+                  <span className="font-semibold text-title-text text-sm">AI Status</span>
+                </div>
+                <p className="text-sm text-grey leading-relaxed">
+                  {processingProgress < 25 && (
+                    <>
+                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
+                      Extracting text content from document...
+                    </>
+                  )}
+                  {processingProgress >= 25 && processingProgress < 50 && (
+                    <>
+                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
+                      Analyzing document structure and identifying sections...
+                    </>
+                  )}
+                  {processingProgress >= 50 && processingProgress < 75 && (
+                    <>
+                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
+                      Mapping {Math.floor(processingProgress / 3)} articles and requirements...
+                    </>
+                  )}
+                  {processingProgress >= 75 && processingProgress < 100 && (
+                    <>
+                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
+                      Generating comprehensive analysis report...
+                    </>
+                  )}
+                  {processingProgress >= 100 && (
+                    <>
+                      <span className="inline-block text-lg mr-2">✓</span>
+                      <span className="text-green-700 font-semibold">Analysis complete! Report ready.</span>
+                    </>
+                  )}
+                </p>
+              </div>
+
+              {/* Time Info */}
+              <div className="flex items-center justify-between text-xs text-grey">
+                <span>⏱ Elapsed: {processingElapsedTime}</span>
+                <span>📊 Estimated: 2-3 minutes</span>
               </div>
             </div>
           )}
@@ -255,17 +472,17 @@ export default function RegulationIntegrationTab() {
             <button
               type="button"
               onClick={handleCancel}
-              disabled={isUploading}
+              disabled={isUploading || isProcessing}
               className="px-6 py-2.5 border border-gray-300 text-title-text rounded-lg hover:bg-light-grey transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isUploading || !formData.file}
+              disabled={isUploading || isProcessing || !formData.file}
               className="px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50"
             >
-              {isUploading ? 'Uploading...' : 'Upload Regulation'}
+              {isUploading ? 'Uploading...' : isProcessing ? 'Processing...' : 'Upload Regulation'}
             </button>
           </div>
         </form>
