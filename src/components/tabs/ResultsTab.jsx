@@ -12,6 +12,15 @@ export default function ResultsTab() {
   const [showExceptionModal, setShowExceptionModal] = useState(false)
   const [showTrendModal, setShowTrendModal] = useState(false)
   const [selectedControl, setSelectedControl] = useState(null)
+  const [exceptionAction, setExceptionAction] = useState('Request Remediation')
+  const [justification, setJustification] = useState('')
+  const [remediationDeadline, setRemediationDeadline] = useState('')
+  const [responsibleParty, setResponsibleParty] = useState('')
+  const [approvalRequired, setApprovalRequired] = useState({
+    manager: false,
+    cfo: false,
+    compliance: false,
+  })
 
   const filtered = mockControls.filter(c => {
     if (showFilter === 'Failed Only') return c.status === 'failed'
@@ -24,10 +33,11 @@ export default function ResultsTab() {
       {/* Execution Summary */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h2 className="text-lg font-bold text-title-text mb-4">Execution Summary</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {[
             { label: 'Institution', value: 'Bank A' },
             { label: 'Execution Date', value: '2024-01-20' },
+            { label: 'Executed Timestamp', value: '10:30:45' },
             { label: 'Duration', value: '12.4s' },
             { label: 'Overall Status', value: 'Completed' },
           ].map((item, i) => (
@@ -152,7 +162,7 @@ export default function ResultsTab() {
                         }}
                         className="px-4 py-2 text-primary border border-primary text-sm rounded-lg hover:bg-blue-50 transition-colors font-medium"
                       >
-                        📈 View Trend
+                        📈 Historical Trend
                       </button>
                     </div>
                   </>
@@ -178,6 +188,11 @@ export default function ResultsTab() {
             </div>
 
             <div>
+              <div className="text-sm text-grey mb-1">Detected Timestamp</div>
+              <div className="font-semibold text-title-text">{selectedControl.timestamp}</div>
+            </div>
+
+            <div>
               <div className="text-sm text-grey mb-2">Violation Summary (Read-only)</div>
               <div className="p-3 bg-light-grey rounded text-sm text-content-text">Encryption level below required threshold</div>
             </div>
@@ -199,12 +214,79 @@ export default function ResultsTab() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-title-text mb-3">Exception Action</label>
+              <label className="block text-sm font-semibold text-title-text mb-3">Exception Action *</label>
               <div className="space-y-2">
                 {['Accept', 'Request Remediation', 'Escalate'].map(action => (
                   <label key={action} className="flex items-center gap-3 cursor-pointer">
-                    <input type="radio" name="action" defaultChecked={action === 'Request Remediation'} className="w-4 h-4 accent-primary" />
+                    <input 
+                      type="radio" 
+                      name="action" 
+                      value={action}
+                      checked={exceptionAction === action}
+                      onChange={(e) => setExceptionAction(e.target.value)}
+                      className="w-4 h-4 accent-primary" 
+                    />
                     <span className="text-sm text-content-text">{action}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-title-text mb-2">Justification *</label>
+              <textarea
+                placeholder="Provide justification for the exception action..."
+                value={justification}
+                onChange={(e) => setJustification(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none h-24"
+              />
+            </div>
+
+            {(exceptionAction === 'Request Remediation' || exceptionAction === 'Escalate') && (
+              <>
+                <div>
+                  <label className="block text-sm font-semibold text-title-text mb-2">Remediation Deadline</label>
+                  <input
+                    type="date"
+                    value={remediationDeadline}
+                    onChange={(e) => setRemediationDeadline(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-title-text mb-2">Responsible Party</label>
+                  <select
+                    value={responsibleParty}
+                    onChange={(e) => setResponsibleParty(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  >
+                    <option value="">-- Select responsible party --</option>
+                    <option value="IT Manager">IT Manager</option>
+                    <option value="Security Lead">Security Lead</option>
+                    <option value="Compliance Officer">Compliance Officer</option>
+                    <option value="Department Head">Department Head</option>
+                  </select>
+                </div>
+              </>
+            )}
+
+            <div>
+              <label className="block text-sm font-semibold text-title-text mb-3">Approval Required</label>
+              <div className="space-y-2">
+                {['manager', 'cfo', 'compliance'].map(approval => (
+                  <label key={approval} className="flex items-center gap-3 cursor-pointer">
+                    <input 
+                      type="checkbox" 
+                      checked={approvalRequired[approval]}
+                      onChange={(e) => setApprovalRequired({ ...approvalRequired, [approval]: e.target.checked })}
+                      className="w-4 h-4 accent-primary rounded"
+                    />
+                    <span className="text-sm text-content-text">
+                      {approval === 'manager' ? 'Manager Approval' : 
+                       approval === 'cfo' ? 'CFO Approval' : 
+                       'Compliance Approval'}
+                    </span>
                   </label>
                 ))}
               </div>
