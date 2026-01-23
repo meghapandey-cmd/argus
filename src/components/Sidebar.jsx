@@ -1,17 +1,22 @@
 import React from 'react'
 
 const navItems = [
-  { id: 'overview', label: 'Overview', icon: '📊', color: 'bg-blue-500/20 text-blue-400' },
-  { id: 'alerts', label: 'Alerts & Incidents', icon: '🚨', color: 'bg-red-500/20 text-red-400' },
-  { id: 'analytics', label: 'Analytics', icon: '📈', color: 'bg-green-500/20 text-green-400' },
-  { id: 'assets', label: 'Assets', icon: '🖥️', color: 'bg-purple-500/20 text-purple-400' },
-  { id: 'security', label: 'Security', icon: '🔒', color: 'bg-orange-500/20 text-orange-400' },
-  { id: 'settings', label: 'Settings', icon: '⚙️', color: 'bg-gray-500/20 text-gray-400' },
+  // Compliance Section - Regulations first
+  { id: 'regulations', label: 'Regulations', icon: '📋', bgColor: 'bg-indigo-50', textColor: 'text-indigo-600', borderColor: 'border-indigo-600' },
+  { id: 'obligations', label: 'Obligation Review', icon: '✅', bgColor: 'bg-cyan-50', textColor: 'text-cyan-600', borderColor: 'border-cyan-600' },
+  { id: 'mappings', label: 'Mapping Editor', icon: '🔗', bgColor: 'bg-emerald-50', textColor: 'text-emerald-600', borderColor: 'border-emerald-600' },
+  { id: 'executions', label: 'Execution & Job History', icon: '▶️', bgColor: 'bg-rose-50', textColor: 'text-rose-600', borderColor: 'border-rose-600' },
+  { id: 'results', label: 'Results & Exceptions', icon: '📊', bgColor: 'bg-amber-50', textColor: 'text-amber-600', borderColor: 'border-amber-600' },
+  { id: 'audit', label: 'Audit Export', icon: '📦', bgColor: 'bg-slate-50', textColor: 'text-slate-600', borderColor: 'border-slate-600' },
 ]
 
 export default function Sidebar({ activeTab, setActiveTab }) {
   return (
-    <aside className="w-64 bg-dark-panel border-r border-dark-border p-6 overflow-auto">
+    <aside className="w-64 bg-white border-r border-gray-200 p-6 overflow-auto">
+      <div className="mb-8 pb-6 border-b border-gray-200">
+        <h2 className="text-sm font-bold text-title-text uppercase tracking-widest">Compliance Management</h2>
+      </div>
+      
       <nav className="space-y-2">
         {navItems.map(item => (
           <button
@@ -19,8 +24,8 @@ export default function Sidebar({ activeTab, setActiveTab }) {
             onClick={() => setActiveTab(item.id)}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
               activeTab === item.id
-                ? `${item.color} font-semibold border border-current`
-                : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                ? `${item.bgColor} ${item.textColor} font-semibold border-2 ${item.borderColor}`
+                : 'text-grey hover:text-title-text hover:bg-light-grey border-2 border-transparent'
             }`}
           >
             <span className="text-lg">{item.icon}</span>
@@ -29,17 +34,11 @@ export default function Sidebar({ activeTab, setActiveTab }) {
         ))}
       </nav>
       
-      <div className="mt-8 pt-6 border-t border-dark-border">
-        <div className="text-xs text-gray-500 mb-3 font-semibold">AI FEATURES</div>
-        <div className="space-y-2">
-          <div className="px-3 py-2 rounded-lg bg-accent-blue/10 border border-accent-blue/30 cursor-pointer hover:border-accent-blue/60 transition-all">
-            <div className="text-xs font-semibold text-accent-blue">🤖 Intelligent Alerts</div>
-            <div className="text-xs text-gray-400">Anomaly detection</div>
-          </div>
-          <div className="px-3 py-2 rounded-lg bg-accent-cyan/10 border border-accent-cyan/30 cursor-pointer hover:border-accent-cyan/60 transition-all">
-            <div className="text-xs font-semibold text-accent-cyan">📡 Predictive Analytics</div>
-            <div className="text-xs text-gray-400">Forecast trends</div>
-          </div>
+      <div className="mt-8 pt-6 border-t border-gray-200">
+        <div className="text-xs text-grey mb-3 font-bold uppercase tracking-wider">AI Assistant</div>
+        <div className="px-4 py-4 rounded-lg bg-gradient-to-br from-primary/10 to-blue-50 border-2 border-primary/30 cursor-pointer hover:border-primary/60 transition-all">
+          <div className="text-sm font-semibold text-primary mb-2">🤖 AI-Powered Analysis</div>
+          <div className="text-xs text-grey leading-relaxed">Get intelligent compliance insights and automated recommendations</div>
         </div>
       </div>
     </aside>
