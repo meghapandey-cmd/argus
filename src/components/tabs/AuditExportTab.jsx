@@ -1,33 +1,73 @@
 import React, { useState } from 'react'
 
 const mockBundles = [
-  { id: 'BUN-001', name: 'Q4 2023 Audit Package', timestamp: '2024-01-15 14:30', generatedBy: 'Admin User', generatedFor: 'External Auditor', period: '2023-10-01 to 2023-12-31', institution: 'Bank A', regulations: 'GDPR, PCI-DSS', executions: 45, obligations: 128, size: '2.3 MB', hash: 'a3f2e8c1...' },
-  { id: 'BUN-002', name: 'Annual Compliance Report 2023', timestamp: '2024-01-10 09:15', generatedBy: 'Admin User', generatedFor: 'Board of Directors', period: '2023-01-01 to 2023-12-31', institution: 'Bank B', regulations: 'GDPR', executions: 52, obligations: 89, size: '1.8 MB', hash: 'b5d4e9f2...' },
+  { id: 'BUN-001', name: 'Q4 2023 Audit Package', timestamp: '2024-01-15 14:30', generatedBy: 'Admin User', generatedFor: 'External Auditor', period: '2023-10-01 to 2023-12-31', institution: 'Bank A', regulations: 'GDPR, PCI-DSS', executions: 45, obligations: 128, size: '2.3 MB', hash: 'a3f2e8c1...', files: [{ name: 'Execution Summary', count: 45, size: '250 KB' }, { name: 'Control Results', count: 128, size: '1.8 MB' }, { name: 'Exceptions', count: 12, size: '400 KB' }, { name: 'Audit Trail', count: 324, size: '650 KB' }] },
+  { id: 'BUN-002', name: 'Annual Compliance Report 2023', timestamp: '2024-01-10 09:15', generatedBy: 'Admin User', generatedFor: 'Board of Directors', period: '2023-01-01 to 2023-12-31', institution: 'Bank B', regulations: 'GDPR', executions: 52, obligations: 89, size: '1.8 MB', hash: 'b5d4e9f2...', files: [{ name: 'Execution Summary', count: 52, size: '280 KB' }, { name: 'Control Results', count: 89, size: '1.2 MB' }, { name: 'Exceptions', count: 8, size: '320 KB' }] },
 ]
 
 export default function AuditExportTab() {
-  const [view, setView] = useState('create') // 'create' or 'library'
+  const [showCreateModal, setShowCreateModal] = useState(false)
   const [bundleName, setBundleName] = useState('')
   const [institution, setInstitution] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [selectedRegs, setSelectedRegs] = useState([])
+  const [includeComponents, setIncludeComponents] = useState({
+    executionSummary: true,
+    controlResults: true,
+    exceptions: true,
+    auditTrail: true,
+    statistics: true,
+    traceability: true,
+  })
   const [exportFormat, setExportFormat] = useState('pdf')
-  const [generatedFor, setGeneratedFor] = useState('Internal')
+  const [generatedFor, setGeneratedFor] = useState('Internal Use')
   const [notes, setNotes] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
+  const [institutionFilter, setInstitutionFilter] = useState('')
   const [showProgress, setShowProgress] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [currentStep, setCurrentStep] = useState('Initializing bundle generation...')
+  const [elapsedTime, setElapsedTime] = useState('0s')
   const [showSummary, setShowSummary] = useState(false)
+  const [selectedBundle, setSelectedBundle] = useState(null)
+  const [expandedBundle, setExpandedBundle] = useState(null)
 
   const handleGenerateBundle = () => {
     setShowProgress(true)
+    setShowCreateModal(false)
+    setProgress(0)
+    setElapsedTime('0s')
     let current = 0
+    let seconds = 0
+    
+    const timerInterval = setInterval(() => {
+      seconds += 1
+      setElapsedTime(`${seconds}s`)
+    }, 1000)
+
+    const steps = [
+      'Initializing bundle generation...',
+      'Collecting execution data...',
+      'Processing control results...',
+      'Compiling exception records...',
+      'Generating audit trail...',
+      'Creating summary report...',
+      'Verifying bundle integrity...',
+      'Finalizing bundle...',
+    ]
+
     const interval = setInterval(() => {
-      current += Math.random() * 20
+      current += Math.random() * 12
+      const stepIndex = Math.floor((current / 100) * steps.length)
+      if (stepIndex < steps.length) {
+        setCurrentStep(steps[stepIndex])
+      }
       if (current >= 100) {
         clearInterval(interval)
+        clearInterval(timerInterval)
         setProgress(100)
+        setCurrentStep('Bundle generation complete!')
         setTimeout(() => {
           setShowProgress(false)
           setShowSummary(true)
@@ -38,293 +78,69 @@ export default function AuditExportTab() {
     }, 300)
   }
 
-  const filteredBundles = mockBundles.filter(b =>
-    b.name.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredBundles = mockBundles.filter(b => {
+    const matchesSearch = b.name.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesInstitution = !institutionFilter || b.institution === institutionFilter
+    return matchesSearch && matchesInstitution
+  })
 
-  if (view === 'create') {
-    return (
-      <div className="space-y-6">
-        {/* Create New Bundle Form */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-5">
-          <h2 className="text-xl font-bold text-title-text">Create New Bundle</h2>
-
-          <div>
-            <label className="block text-sm font-semibold text-title-text mb-2">Bundle Name</label>
-            <input
-              type="text"
-              value={bundleName}
-              onChange={(e) => setBundleName(e.target.value)}
-              placeholder="e.g., Q1 2024 Compliance Audit"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text placeholder-grey focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-title-text mb-2">Institution</label>
-            <select
-              value={institution}
-              onChange={(e) => setInstitution(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-            >
-              <option value="">-- Select Institution --</option>
-              <option value="Bank A">Bank A</option>
-              <option value="Bank B">Bank B</option>
-              <option value="Bank C">Bank C</option>
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-semibold text-title-text mb-2">Date Range From</label>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-title-text mb-2">Date Range To</label>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-title-text mb-3">Regulations to Include</label>
-            <div className="space-y-2">
-              {['GDPR', 'PCI-DSS', 'HIPAA', 'SOC2'].map(reg => (
-                <label key={reg} className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={selectedRegs.includes(reg)}
-                    onChange={(e) => setSelectedRegs(e.target.checked ? [...selectedRegs, reg] : selectedRegs.filter(r => r !== reg))}
-                    className="w-4 h-4 rounded accent-primary"
-                  />
-                  <span className="text-content-text">{reg}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-title-text mb-3">Include in Bundle</label>
-            <div className="space-y-2">
-              {['Execution Summary', 'Control Results', 'Exceptions', 'Audit Trail', 'Statistics', 'Traceability'].map(item => (
-                <label key={item} className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" defaultChecked className="w-4 h-4 rounded accent-primary" />
-                  <span className="text-content-text">{item}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-title-text mb-3">Export Format</label>
-            <div className="space-y-2">
-              {['PDF', 'Excel', 'ZIP Archive'].map(format => (
-                <label key={format} className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="format"
-                    value={format.toLowerCase().replace(' ', '_')}
-                    checked={exportFormat === format.toLowerCase().replace(' ', '_')}
-                    onChange={(e) => setExportFormat(e.target.value)}
-                    className="w-4 h-4 accent-primary"
-                  />
-                  <span className="text-content-text">{format}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-title-text mb-2">Generated For</label>
-            <select
-              value={generatedFor}
-              onChange={(e) => setGeneratedFor(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-            >
-              <option>Internal Use</option>
-              <option>External Auditor</option>
-              <option>Regulatory Submission</option>
-              <option>Board of Directors</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-title-text mb-2">Notes (Optional)</label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add any notes or special instructions..."
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text placeholder-grey focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none h-20"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 p-4 bg-light-grey rounded-lg">
-            <div>
-              <div className="text-sm text-grey mb-1">Estimated Size</div>
-              <div className="font-semibold text-title-text">~3.5 MB</div>
-            </div>
-            <div>
-              <div className="text-sm text-grey mb-1">Est. Generation Time</div>
-              <div className="font-semibold text-title-text">~2-3 minutes</div>
-            </div>
-          </div>
-
-          <div className="flex gap-3 pt-4 border-t border-gray-200">
-            <button className="px-6 py-2 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey transition-colors font-medium">
-              Cancel
-            </button>
-            <button
-              onClick={handleGenerateBundle}
-              className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors font-medium"
-            >
-              ⚙ Generate Bundle
-            </button>
-          </div>
-        </div>
-
-        {/* Generation Progress Modal */}
-        {showProgress && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-md w-full p-6 space-y-6">
-              <div>
-                <h3 className="text-xl font-bold text-title-text mb-2">Bundle Generation</h3>
-                <div className="text-sm text-grey">Q1 2024 Compliance Audit</div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-semibold text-title-text">Progress</span>
-                  <span className="text-sm font-semibold text-primary">{Math.round(progress)}%</span>
-                </div>
-                <div className="w-full bg-light-grey rounded-full h-3">
-                  <div
-                    className="bg-primary h-3 rounded-full transition-all duration-300"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-success">✓</span>
-                  <span className="text-content-text">Collecting execution data...</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <span className={progress >= 33 ? 'text-success' : 'text-grey'}>✓</span>
-                  <span className={progress >= 33 ? 'text-content-text' : 'text-grey'}>Processing control results...</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <span className={progress >= 66 ? 'text-success' : 'text-grey'}>✓</span>
-                  <span className={progress >= 66 ? 'text-content-text' : 'text-grey'}>Generating report...</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <span className={progress >= 95 ? 'text-success' : 'text-grey'}>✓</span>
-                  <span className={progress >= 95 ? 'text-content-text' : 'text-grey'}>Finalizing bundle...</span>
-                </div>
-              </div>
-
-              <button
-                disabled={progress < 100}
-                className="w-full px-4 py-2 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
-              >
-                {progress === 100 ? 'Close' : 'Generating...'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Bundle Summary Modal */}
-        {showSummary && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-title-text">Bundle Summary</h3>
-                <button onClick={() => setShowSummary(false)} className="text-2xl text-grey hover:text-title-text">✕</button>
-              </div>
-
-              <div className="space-y-4">
-                <div className="p-4 bg-light-grey rounded-lg">
-                  <div className="text-sm text-grey mb-1">Bundle Name</div>
-                  <div className="font-semibold text-title-text">{bundleName}</div>
-                </div>
-
-                <button className="w-full px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors font-medium">
-                  ⬇ Download Full Bundle
-                </button>
-
-                <div className="border-t border-gray-200 pt-4">
-                  <div className="text-sm font-semibold text-title-text mb-3">Bundle Contents</div>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center justify-between p-2 bg-light-grey rounded">
-                      <span className="text-content-text">Executive Summary</span>
-                      <span className="text-grey">~250 KB</span>
-                    </div>
-                    <div className="flex items-center justify-between p-2 bg-light-grey rounded">
-                      <span className="text-content-text">Control Results & Evidence</span>
-                      <span className="text-grey">~1.8 MB</span>
-                    </div>
-                    <div className="flex items-center justify-between p-2 bg-light-grey rounded">
-                      <span className="text-content-text">Exception & Remediation Log</span>
-                      <span className="text-grey">~400 KB</span>
-                    </div>
-                    <div className="flex items-center justify-between p-2 bg-light-grey rounded">
-                      <span className="text-content-text">Audit Trail</span>
-                      <span className="text-grey">~1.2 MB</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  // Bundle Library View
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-title-text">Bundle Library</h2>
+        <div>
+          <h1 className="text-3xl font-bold text-title-text mb-2">Audit Export</h1>
+          <p className="text-content-text">Create and manage compliance audit bundles</p>
+        </div>
         <button
-          onClick={() => setView('create')}
-          className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium transition-colors"
+          onClick={() => setShowCreateModal(true)}
+          className="px-6 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium transition-colors"
         >
-          + Create New Bundle
+          + Create Bundle
         </button>
       </div>
 
-      {/* Library Filters */}
+      {/* Filters Section */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <h2 className="text-lg font-bold text-title-text mb-4">Bundle Library Filters</h2>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
+            <label className="block text-xs font-semibold text-grey mb-2">Search</label>
             <input
               type="text"
               placeholder="Search bundles..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text placeholder-grey focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-content-text placeholder-grey focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
             />
           </div>
-          <select className="px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary/20">
-            <option>All Institutions</option>
-            <option>Bank A</option>
-            <option>Bank B</option>
-          </select>
-          <input
-            type="date"
-            className="px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
+          <div>
+            <label className="block text-xs font-semibold text-grey mb-2">Institution</label>
+            <select
+              value={institutionFilter}
+              onChange={(e) => setInstitutionFilter(e.target.value)}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            >
+              <option value="">All Institutions</option>
+              <option value="Bank A">Bank A</option>
+              <option value="Bank B">Bank B</option>
+              <option value="Bank C">Bank C</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-grey mb-2">Date Range From</label>
+            <input
+              type="date"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-grey mb-2">Date Range To</label>
+            <input
+              type="date"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            />
+          </div>
         </div>
       </div>
 
@@ -335,34 +151,441 @@ export default function AuditExportTab() {
             <tr>
               <th className="px-4 py-3 text-left font-semibold text-title-text">Bundle Name</th>
               <th className="px-4 py-3 text-left font-semibold text-title-text">Generated</th>
-              <th className="px-4 py-3 text-left font-semibold text-title-text">By / For</th>
+              <th className="px-4 py-3 text-left font-semibold text-title-text">By</th>
+              <th className="px-4 py-3 text-left font-semibold text-title-text">For</th>
               <th className="px-4 py-3 text-left font-semibold text-title-text">Period</th>
+              <th className="px-4 py-3 text-left font-semibold text-title-text">Institution</th>
               <th className="px-4 py-3 text-left font-semibold text-title-text">Regulations</th>
-              <th className="px-4 py-3 text-center font-semibold text-title-text">Items</th>
-              <th className="px-4 py-3 text-left font-semibold text-title-text">Size / Hash</th>
+              <th className="px-4 py-3 text-center font-semibold text-title-text">Executions</th>
+              <th className="px-4 py-3 text-center font-semibold text-title-text">Obligations</th>
+              <th className="px-4 py-3 text-left font-semibold text-title-text">Size</th>
+              <th className="px-4 py-3 text-left font-semibold text-title-text">Hash</th>
               <th className="px-4 py-3 text-left font-semibold text-title-text">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {filteredBundles.map(bundle => (
-              <tr key={bundle.id} className="hover:bg-light-grey transition-colors">
-                <td className="px-4 py-3 font-semibold text-title-text">{bundle.name}</td>
-                <td className="px-4 py-3 text-xs text-grey">{bundle.timestamp}</td>
-                <td className="px-4 py-3 text-xs"><div className="text-content-text">{bundle.generatedBy}</div><div className="text-grey">{bundle.generatedFor}</div></td>
-                <td className="px-4 py-3 text-xs text-content-text">{bundle.period}</td>
-                <td className="px-4 py-3 text-xs text-content-text">{bundle.regulations}</td>
-                <td className="px-4 py-3 text-center text-xs"><div className="text-title-text font-semibold">{bundle.executions + bundle.obligations}</div><div className="text-grey">{bundle.executions} / {bundle.obligations}</div></td>
-                <td className="px-4 py-3 text-xs"><div className="text-content-text">{bundle.size}</div><div className="text-grey font-mono">{bundle.hash}</div></td>
-                <td className="px-4 py-3 text-xs space-x-1">
-                  <button className="text-primary hover:text-primary-dark font-medium">Download</button>
-                  <button className="text-grey hover:text-title-text font-medium">Summary</button>
-                  <button className="text-grey hover:text-title-text font-medium">Verify</button>
-                </td>
-              </tr>
+              <React.Fragment key={bundle.id}>
+                <tr className="hover:bg-light-grey transition-colors">
+                  <td className="px-4 py-3">
+                    <button 
+                      onClick={() => setExpandedBundle(expandedBundle === bundle.id ? null : bundle.id)}
+                      className="font-semibold text-primary hover:text-primary-dark"
+                    >
+                      {bundle.name}
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-grey">{bundle.timestamp}</td>
+                  <td className="px-4 py-3 text-xs text-content-text">{bundle.generatedBy}</td>
+                  <td className="px-4 py-3 text-xs text-content-text">{bundle.generatedFor}</td>
+                  <td className="px-4 py-3 text-xs text-content-text">{bundle.period}</td>
+                  <td className="px-4 py-3 text-xs text-content-text">{bundle.institution}</td>
+                  <td className="px-4 py-3 text-xs text-content-text">{bundle.regulations}</td>
+                  <td className="px-4 py-3 text-center text-xs font-semibold text-title-text">{bundle.executions}</td>
+                  <td className="px-4 py-3 text-center text-xs font-semibold text-title-text">{bundle.obligations}</td>
+                  <td className="px-4 py-3 text-xs font-medium text-content-text">{bundle.size}</td>
+                  <td className="px-4 py-3 text-xs text-grey font-mono">{bundle.hash}</td>
+                  <td className="px-4 py-3 text-xs space-x-2">
+                    <button className="text-primary hover:text-primary-dark font-semibold">⬇ ZIP</button>
+                    <button 
+                      onClick={() => setSelectedBundle(bundle)}
+                      className="text-primary hover:text-primary-dark font-semibold"
+                    >
+                      Summary
+                    </button>
+                    <button className="text-grey hover:text-title-text font-semibold">Verify</button>
+                  </td>
+                </tr>
+                {/* Expanded Bundle Contents */}
+                {expandedBundle === bundle.id && (
+                  <tr className="bg-blue-50 border-t-2 border-blue-200">
+                    <td colSpan="12" className="px-4 py-4">
+                      <div className="space-y-2">
+                        <h4 className="font-bold text-title-text text-sm mb-3">Bundle Contents - {bundle.name}</h4>
+                        {bundle.files.map((file, idx) => (
+                          <div key={idx} className="flex items-center justify-between p-3 bg-white rounded border border-blue-200">
+                            <div>
+                              <div className="font-medium text-title-text text-sm">{file.name}</div>
+                              <div className="text-xs text-grey">{file.count} records</div>
+                            </div>
+                            <div className="text-sm font-medium text-content-text">{file.size}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Create New Bundle Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-3xl w-full p-8 max-h-[90vh] overflow-y-auto space-y-6">
+            <div className="flex items-center justify-between border-b border-gray-200 pb-4">
+              <h2 className="text-2xl font-bold text-title-text">Create New Bundle</h2>
+              <button onClick={() => setShowCreateModal(false)} className="text-3xl text-grey hover:text-title-text">✕</button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Bundle Name */}
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-title-text mb-2">Bundle Name *</label>
+                <input
+                  type="text"
+                  value={bundleName}
+                  onChange={(e) => setBundleName(e.target.value)}
+                  placeholder="e.g., Q1 2024 Compliance Audit"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text placeholder-grey focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                />
+              </div>
+
+              {/* Institution */}
+              <div>
+                <label className="block text-sm font-semibold text-title-text mb-2">Institution *</label>
+                <select
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                >
+                  <option value="">-- Select Institution --</option>
+                  <option value="Bank A">Bank A</option>
+                  <option value="Bank B">Bank B</option>
+                  <option value="Bank C">Bank C</option>
+                </select>
+              </div>
+
+              {/* Generated For */}
+              <div>
+                <label className="block text-sm font-semibold text-title-text mb-2">Generated For *</label>
+                <select
+                  value={generatedFor}
+                  onChange={(e) => setGeneratedFor(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                >
+                  <option>Internal Use</option>
+                  <option>External Auditor</option>
+                  <option>Regulatory Submission</option>
+                  <option>Board of Directors</option>
+                </select>
+              </div>
+
+              {/* Date From */}
+              <div>
+                <label className="block text-sm font-semibold text-title-text mb-2">Date Range From *</label>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                />
+              </div>
+
+              {/* Date To */}
+              <div>
+                <label className="block text-sm font-semibold text-title-text mb-2">Date Range To *</label>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            {/* Regulations to Include */}
+            <div>
+              <label className="block text-sm font-semibold text-title-text mb-3">Regulations to Include *</label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 border border-gray-300 rounded-lg bg-light-grey">
+                {['GDPR', 'PCI-DSS', 'HIPAA', 'SOC2'].map(reg => (
+                  <label key={reg} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectedRegs.includes(reg)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedRegs([...selectedRegs, reg])
+                        } else {
+                          setSelectedRegs(selectedRegs.filter(r => r !== reg))
+                        }
+                      }}
+                      className="w-4 h-4 accent-primary rounded"
+                    />
+                    <span className="text-sm text-content-text font-medium">{reg}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Include in Bundle */}
+            <div>
+              <label className="block text-sm font-semibold text-title-text mb-3">Include in Bundle</label>
+              <div className="space-y-2">
+                {[
+                  { key: 'executionSummary', label: 'Execution Summary' },
+                  { key: 'controlResults', label: 'Control Results & Evidence' },
+                  { key: 'exceptions', label: 'Exceptions & Remediation' },
+                  { key: 'auditTrail', label: 'Audit Trail' },
+                  { key: 'statistics', label: 'Compliance Statistics' },
+                  { key: 'traceability', label: 'Traceability Matrix' },
+                ].map(item => (
+                  <label key={item.key} className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeComponents[item.key]}
+                      onChange={(e) => setIncludeComponents({ ...includeComponents, [item.key]: e.target.checked })}
+                      className="w-4 h-4 rounded accent-primary"
+                    />
+                    <span className="text-sm text-content-text">{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Export Format */}
+            <div>
+              <label className="block text-sm font-semibold text-title-text mb-3">Export Format *</label>
+              <div className="space-y-2">
+                {['pdf', 'xlsx', 'zip'].map(format => (
+                  <label key={format} className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="exportFormat"
+                      value={format}
+                      checked={exportFormat === format}
+                      onChange={(e) => setExportFormat(e.target.value)}
+                      className="w-4 h-4 accent-primary"
+                    />
+                    <span className="text-sm text-content-text">
+                      {format === 'pdf' ? 'PDF Document' : format === 'xlsx' ? 'Excel Spreadsheet' : 'ZIP Archive'}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Notes */}
+            <div>
+              <label className="block text-sm font-semibold text-title-text mb-2">Notes (Optional)</label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Add any notes or context for this bundle..."
+                rows="3"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text placeholder-grey focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+              />
+            </div>
+
+            {/* Estimated Size and Time */}
+            <div className="grid grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div>
+                <div className="text-sm text-grey mb-1">Estimated Size</div>
+                <div className="text-lg font-bold text-title-text">~3.5 MB</div>
+              </div>
+              <div>
+                <div className="text-sm text-grey mb-1">Estimated Generation Time</div>
+                <div className="text-lg font-bold text-title-text">~2-3 minutes</div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 justify-end pt-4 border-t border-gray-200">
+              <button
+                onClick={() => setShowCreateModal(false)}
+                className="px-6 py-2.5 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey transition-colors font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleGenerateBundle}
+                disabled={!bundleName || !institution || !dateFrom || !dateTo || selectedRegs.length === 0}
+                className="px-6 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Generate Bundle
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bundle Generation Progress Modal */}
+      {showProgress && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-8 space-y-6">
+            <div>
+              <h3 className="text-2xl font-bold text-title-text mb-2">Bundle Generation in Progress</h3>
+              <div className="text-sm text-grey">{bundleName}</div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-semibold text-title-text">Progress</span>
+                <span className="text-lg font-bold text-primary">{Math.round(progress)}%</span>
+              </div>
+              <div className="w-full bg-light-grey rounded-full h-4 overflow-hidden">
+                <div
+                  className="bg-gradient-to-r from-primary to-blue-500 h-4 rounded-full transition-all duration-300"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-content-text font-semibold">Current Step</span>
+                <span className="text-primary">{currentStep}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-content-text font-semibold">Elapsed Time</span>
+                <span className="text-title-text font-mono">{elapsedTime}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {[
+                { threshold: 12, text: 'Initializing bundle generation' },
+                { threshold: 25, text: 'Collecting execution data' },
+                { threshold: 50, text: 'Processing control results' },
+                { threshold: 75, text: 'Generating reports' },
+                { threshold: 95, text: 'Finalizing bundle' },
+              ].map((step, idx) => (
+                <div key={idx} className="flex items-center gap-2 text-sm">
+                  <span className={progress >= step.threshold ? 'text-success' : 'text-grey'}>✓</span>
+                  <span className={progress >= step.threshold ? 'text-content-text' : 'text-grey'}>{step.text}</span>
+                </div>
+              ))}
+            </div>
+
+            <button
+              disabled={progress < 100}
+              onClick={() => setShowProgress(false)}
+              className="w-full px-4 py-2.5 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+            >
+              {progress === 100 ? 'Close' : 'Generating...'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bundle Summary Modal */}
+      {showSummary && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-8 max-h-[90vh] overflow-y-auto space-y-6">
+            <div className="flex items-center justify-between border-b border-gray-200 pb-4">
+              <h3 className="text-2xl font-bold text-title-text">Bundle Summary</h3>
+              <button onClick={() => setShowSummary(false)} className="text-3xl text-grey hover:text-title-text">✕</button>
+            </div>
+
+            <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+              <div className="text-sm text-grey mb-1">Bundle Name</div>
+              <div className="text-xl font-bold text-green-700">{bundleName}</div>
+            </div>
+
+            <button className="w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium transition-colors">
+              ⬇ Download Full Bundle
+            </button>
+
+            <div className="space-y-4">
+              <h4 className="font-bold text-title-text">Summary Details</h4>
+              
+              <div className="bg-light-grey rounded-lg p-4 space-y-3">
+                <div>
+                  <div className="font-semibold text-title-text text-sm mb-2">Executive Summary</div>
+                  <p className="text-sm text-content-text">This compliance audit bundle contains comprehensive execution results, control validation outcomes, and exception management records for the selected date range and regulations.</p>
+                </div>
+
+                <div className="border-t border-gray-300 pt-3">
+                  <div className="font-semibold text-title-text text-sm mb-2">Regulatory Scope</div>
+                  <p className="text-sm text-content-text">Coverage period and regulations included in this bundle for audit and compliance verification.</p>
+                </div>
+
+                <div className="border-t border-gray-300 pt-3">
+                  <div className="font-semibold text-title-text text-sm mb-2">Execution Summary</div>
+                  <p className="text-sm text-content-text">Complete summary of all compliance checks executed, results obtained, and any failures or errors encountered.</p>
+                </div>
+
+                <div className="border-t border-gray-300 pt-3">
+                  <div className="font-semibold text-title-text text-sm mb-2">Exception Management</div>
+                  <p className="text-sm text-content-text">All exceptions found during execution with their current status, remediation plans, and approval workflow.</p>
+                </div>
+
+                <div className="border-t border-gray-300 pt-3">
+                  <div className="font-semibold text-title-text text-sm mb-2">Bundle Integrity</div>
+                  <p className="text-sm text-content-text">Bundle verification hash and signature status to ensure document authenticity and integrity.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowSummary(false)}
+                className="flex-1 px-4 py-2.5 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey transition-colors font-medium"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => setShowSummary(false)}
+                className="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors font-medium"
+              >
+                Back to Library
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bundle Summary Modal (for viewing existing bundles) */}
+      {selectedBundle && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-8 max-h-[90vh] overflow-y-auto space-y-6">
+            <div className="flex items-center justify-between border-b border-gray-200 pb-4">
+              <h3 className="text-2xl font-bold text-title-text">Bundle Summary</h3>
+              <button onClick={() => setSelectedBundle(null)} className="text-3xl text-grey hover:text-title-text">✕</button>
+            </div>
+
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="text-sm text-grey mb-1">Bundle Name</div>
+              <div className="text-xl font-bold text-primary">{selectedBundle.name}</div>
+            </div>
+
+            <button className="w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium transition-colors">
+              ⬇ Download Full Bundle
+            </button>
+
+            <div className="bg-light-grey rounded-lg p-4 space-y-3">
+              <div>
+                <div className="font-semibold text-title-text text-sm mb-2">Executive Summary</div>
+                <p className="text-sm text-content-text">Comprehensive audit bundle containing all execution results, control validations, and exception management records for regulatory compliance reporting.</p>
+              </div>
+
+              <div className="border-t border-gray-300 pt-3">
+                <div className="font-semibold text-title-text text-sm mb-2">Regulatory Scope</div>
+                <p className="text-sm text-content-text">Regulations: {selectedBundle.regulations} | Coverage Period: {selectedBundle.period}</p>
+              </div>
+
+              <div className="border-t border-gray-300 pt-3">
+                <div className="font-semibold text-title-text text-sm mb-2">Statistics</div>
+                <p className="text-sm text-content-text">Executions: {selectedBundle.executions} | Obligations: {selectedBundle.obligations} | Generated: {selectedBundle.timestamp}</p>
+              </div>
+
+              <div className="border-t border-gray-300 pt-3">
+                <div className="font-semibold text-title-text text-sm mb-2">Bundle Integrity</div>
+                <p className="text-sm text-content-text">Hash: {selectedBundle.hash} | Signature: Verified ✓ | Size: {selectedBundle.size}</p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setSelectedBundle(null)}
+              className="w-full px-4 py-2.5 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey transition-colors font-medium"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
