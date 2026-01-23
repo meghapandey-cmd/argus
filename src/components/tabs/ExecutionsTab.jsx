@@ -69,18 +69,25 @@ export default function ExecutionsTab() {
 
           <div>
             <label className="block text-sm font-semibold text-title-text mb-2">Regulations to Check</label>
-            <select
-              multiple
-              value={regulations}
-              onChange={(e) => setRegulations(Array.from(e.target.selectedOptions, opt => opt.value))}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-content-text bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
-              size="3"
-            >
-              <option value="GDPR">GDPR</option>
-              <option value="PCI-DSS">PCI-DSS</option>
-              <option value="HIPAA">HIPAA</option>
-              <option value="SOC2">SOC2</option>
-            </select>
+            <div className="space-y-2 p-3 border border-gray-300 rounded-lg bg-white">
+              {['GDPR', 'PCI-DSS', 'HIPAA', 'SOC2'].map(reg => (
+                <label key={reg} className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={regulations.includes(reg)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setRegulations([...regulations, reg])
+                      } else {
+                        setRegulations(regulations.filter(r => r !== reg))
+                      }
+                    }}
+                    className="w-4 h-4 accent-primary rounded"
+                  />
+                  <span className="text-sm text-content-text">{reg}</span>
+                </label>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -203,9 +210,9 @@ export default function ExecutionsTab() {
                 <td className="px-4 py-3 text-center text-xs font-semibold">{job.errors}</td>
                 <td className="px-4 py-3 text-xs">{job.regulations}</td>
                 <td className="px-4 py-3 text-xs space-x-1">
-                  <button className="text-primary hover:text-primary-dark font-medium">Results</button>
-                  <button className="text-grey hover:text-title-text font-medium">Report</button>
-                  <button className="text-grey hover:text-title-text font-medium">Audit</button>
+                  <button className="text-primary hover:text-primary-dark font-medium">View Results</button>
+                  <button className="text-primary hover:text-primary-dark font-medium">⬇ Download</button>
+                  <button className="text-grey hover:text-title-text font-medium">Audit Trail</button>
                 </td>
               </tr>
             ))}
@@ -216,56 +223,159 @@ export default function ExecutionsTab() {
       {/* Live Progress Modal */}
       {showLiveProgress && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-lg w-full p-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-bold text-title-text">Live Execution Progress</h3>
-              <button onClick={() => setShowLiveProgress(false)} className="text-2xl text-grey hover:text-title-text">✕</button>
-            </div>
-
-            <div className="space-y-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-gray-200 pb-4">
               <div>
-                <div className="text-sm text-grey mb-1">Run ID: RUN-004</div>
-                <div className="text-sm text-grey mb-3">Institution: Bank A | Started: {liveProgress.startTime}</div>
-                
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-title-text">Progress</span>
-                  <span className="text-sm font-semibold text-primary">{liveProgress.percentage}%</span>
-                </div>
-                <div className="w-full bg-light-grey rounded-full h-3">
-                  <div
-                    className="bg-primary h-3 rounded-full transition-all duration-300"
-                    style={{ width: `${liveProgress.percentage}%` }}
-                  />
-                </div>
+                <h2 className="text-2xl font-bold text-title-text">Live Execution Progress</h2>
+                <p className="text-sm text-grey mt-1">Real-time compliance control execution monitoring</p>
               </div>
+              <button onClick={() => setShowLiveProgress(false)} className="text-3xl text-grey hover:text-title-text transition-colors">✕</button>
+            </div>
 
-              <div className="text-center py-2 bg-light-grey rounded-lg">
-                <div className="text-lg font-bold text-title-text">{liveProgress.completed}/{liveProgress.total}</div>
-                <div className="text-xs text-grey">Controls Completed / Total</div>
+            {/* Run Information */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="text-xs text-grey mb-1">Run ID</div>
+                <div className="text-lg font-bold text-primary">RUN-004</div>
               </div>
+              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="text-xs text-grey mb-1">Institution</div>
+                <div className="text-lg font-bold text-title-text">Bank A</div>
+              </div>
+              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 col-span-2">
+                <div className="text-xs text-grey mb-1">Started Timestamp</div>
+                <div className="text-base font-semibold text-title-text">{liveProgress.startTime}</div>
+              </div>
+            </div>
 
-              <div className="bg-light-grey rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-content-text">Verify encryption at rest</span>
-                  <span className="text-success font-semibold">✓ Completed</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-content-text">Check access control logs</span>
-                  <span className="text-primary font-semibold">⏳ Executing</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-content-text">Validate data retention policy</span>
-                  <span className="text-grey font-semibold">⏱ Queued</span>
+            {/* Progress Bar */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-title-text">Overall Progress</h3>
+                <span className="text-lg font-bold text-primary">{liveProgress.percentage}%</span>
+              </div>
+              <div className="w-full bg-light-grey rounded-full h-4 overflow-hidden">
+                <div
+                  className="bg-gradient-to-r from-primary to-blue-500 h-4 rounded-full transition-all duration-300 flex items-center justify-center"
+                  style={{ width: `${liveProgress.percentage}%` }}
+                >
+                  {liveProgress.percentage > 10 && (
+                    <span className="text-xs font-bold text-white">{liveProgress.percentage}%</span>
+                  )}
                 </div>
               </div>
             </div>
 
-            <button
-              onClick={() => setShowLiveProgress(false)}
-              className="w-full px-4 py-2 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey transition-colors font-medium"
-            >
-              Close
-            </button>
+            {/* Controls Count */}
+            <div className="flex items-center gap-4 p-4 bg-green-50 rounded-lg border border-green-200">
+              <div className="text-4xl font-bold text-green-600">{liveProgress.completed}</div>
+              <div>
+                <div className="text-sm text-grey">Controls Completed out of</div>
+                <div className="text-2xl font-bold text-title-text">{liveProgress.total} Total</div>
+              </div>
+            </div>
+
+            {/* Controls List */}
+            <div className="space-y-3">
+              <h3 className="font-bold text-title-text flex items-center gap-2">
+                <span className="text-lg">📋</span>
+                Control Execution Status
+              </h3>
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {/* Completed Control */}
+                <div className="p-4 border border-green-200 bg-green-50 rounded-lg">
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <p className="font-semibold text-title-text text-sm">Verify encryption at rest</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="inline-flex items-center gap-1 text-xs text-green-700 font-semibold">
+                          <span className="text-lg">✓</span>Completed
+                        </span>
+                        <span className="text-xs text-grey">Completed: 2024-01-20 14:35:22</span>
+                        <span className="text-xs text-grey">Duration: 45s</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-2 p-2 bg-white rounded border border-green-100">
+                    <p className="text-xs text-content-text"><strong>Result:</strong> PASS - All data at rest is encrypted with AES-256</p>
+                  </div>
+                </div>
+
+                {/* Executing Control */}
+                <div className="p-4 border border-blue-200 bg-blue-50 rounded-lg">
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex-1">
+                      <p className="font-semibold text-title-text text-sm">Check access control logs</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="inline-flex items-center gap-1 text-xs text-primary font-semibold">
+                          <span className="animate-spin">⏳</span>Executing
+                        </span>
+                        <span className="text-xs text-grey">Started: 2024-01-20 14:36:10</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-primary h-2 rounded-full transition-all duration-300" style={{ width: '65%' }} />
+                    </div>
+                    <p className="text-xs text-grey mt-2">Processing: 65% complete</p>
+                  </div>
+                </div>
+
+                {/* Queued Control 1 */}
+                <div className="p-4 border border-gray-200 bg-light-grey rounded-lg">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="font-semibold text-title-text text-sm">Validate data retention policy</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="inline-flex items-center gap-1 text-xs text-grey font-semibold">
+                          <span className="text-lg">⏱</span>Queued
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Queued Control 2 */}
+                <div className="p-4 border border-gray-200 bg-light-grey rounded-lg">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="font-semibold text-title-text text-sm">Verify audit logging is enabled</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="inline-flex items-center gap-1 text-xs text-grey font-semibold">
+                          <span className="text-lg">⏱</span>Queued
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Queued Control 3 */}
+                <div className="p-4 border border-gray-200 bg-light-grey rounded-lg">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="font-semibold text-title-text text-sm">Check password policy compliance</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="inline-flex items-center gap-1 text-xs text-grey font-semibold">
+                          <span className="text-lg">⏱</span>Queued
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Close Button */}
+            <div className="border-t border-gray-200 pt-4">
+              <button
+                onClick={() => setShowLiveProgress(false)}
+                className="w-full px-4 py-3 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey transition-colors font-medium"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
