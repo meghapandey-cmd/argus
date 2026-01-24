@@ -93,20 +93,6 @@ export default function AuditExportTab() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-title-text mb-2">Audit Export</h1>
-          <p className="text-content-text">Create and manage compliance audit bundles</p>
-        </div>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="px-6 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium transition-colors"
-        >
-          + Create Bundle
-        </button>
-      </div>
-
       {/* Filters Section */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h2 className="text-lg font-bold text-title-text mb-4">Bundle Library Filters</h2>

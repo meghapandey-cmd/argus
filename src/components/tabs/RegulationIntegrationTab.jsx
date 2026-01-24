@@ -158,12 +158,6 @@ export default function RegulationIntegrationTab() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-title-text mb-2">Regulation Integration</h1>
-        <p className="text-content-text">Upload and manage regulatory frameworks</p>
-      </div>
-
       {/* Section A: Upload Form */}
       <div className="bg-white border border-gray-200 rounded-xl p-8">
         <h2 className="text-2xl font-bold text-title-text mb-6">Upload New Regulation</h2>
