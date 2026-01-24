@@ -26,6 +26,8 @@ export default function RegulationIntegrationTab() {
   const [isUploading, setIsUploading] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [notification, setNotification] = useState(null)
+  const [selectedRegulation, setSelectedRegulation] = useState(null)
+  const [detailView, setDetailView] = useState(null) // 'document', 'obligations', 'history'
   const fileInputRef = useRef(null)
 
   // Filter and sort regulations
@@ -645,13 +647,22 @@ export default function RegulationIntegrationTab() {
                     <td className="px-4 py-4 text-center font-medium text-title-text">{reg.obligationsCount}</td>
                     <td className="px-4 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button className="px-3 py-1.5 text-xs font-medium text-primary hover:bg-blue-50 rounded transition-colors">
+                        <button 
+                          onClick={() => { setSelectedRegulation(reg); setDetailView('document'); }}
+                          className="px-3 py-1.5 text-xs font-medium text-primary hover:bg-blue-50 rounded transition-colors"
+                        >
                           View Document
                         </button>
-                        <button className="px-3 py-1.5 text-xs font-medium text-primary hover:bg-blue-50 rounded transition-colors">
+                        <button 
+                          onClick={() => { setSelectedRegulation(reg); setDetailView('obligations'); }}
+                          className="px-3 py-1.5 text-xs font-medium text-primary hover:bg-blue-50 rounded transition-colors"
+                        >
                           View Obligations
                         </button>
-                        <button className="px-3 py-1.5 text-xs font-medium text-grey hover:bg-gray-100 rounded transition-colors">
+                        <button 
+                          onClick={() => { setSelectedRegulation(reg); setDetailView('history'); }}
+                          className="px-3 py-1.5 text-xs font-medium text-grey hover:bg-gray-100 rounded transition-colors"
+                        >
                           History
                         </button>
                       </div>
@@ -669,6 +680,159 @@ export default function RegulationIntegrationTab() {
           </table>
         </div>
       </div>
+
+      {/* Detail View Modal */}
+      {selectedRegulation && detailView && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-screen overflow-y-auto">
+            {/* Header */}
+            <div className="sticky top-0 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-200 px-8 py-6 flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-bold text-title-text">{selectedRegulation.title}</h2>
+                <p className="text-sm text-grey mt-1">Version {selectedRegulation.version} • {selectedRegulation.uploadDate}</p>
+              </div>
+              <button
+                onClick={() => { setSelectedRegulation(null); setDetailView(null); }}
+                className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+              >
+                <svg className="h-6 w-6 text-grey" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex border-b border-gray-200 px-8 bg-white">
+              <button
+                onClick={() => setDetailView('document')}
+                className={`px-6 py-4 font-medium transition-colors border-b-2 ${
+                  detailView === 'document'
+                    ? 'text-primary border-primary'
+                    : 'text-grey border-transparent hover:text-title-text'
+                }`}
+              >
+                📄 View Document
+              </button>
+              <button
+                onClick={() => setDetailView('obligations')}
+                className={`px-6 py-4 font-medium transition-colors border-b-2 ${
+                  detailView === 'obligations'
+                    ? 'text-primary border-primary'
+                    : 'text-grey border-transparent hover:text-title-text'
+                }`}
+              >
+                ✓ View Obligations
+              </button>
+              <button
+                onClick={() => setDetailView('history')}
+                className={`px-6 py-4 font-medium transition-colors border-b-2 ${
+                  detailView === 'history'
+                    ? 'text-primary border-primary'
+                    : 'text-grey border-transparent hover:text-title-text'
+                }`}
+              >
+                📋 History
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="px-8 py-8">
+              {detailView === 'document' && (
+                <div className="space-y-4">
+                  <div className="bg-gradient-to-br from-slate-50 to-gray-50 border-2 border-dashed border-gray-300 rounded-xl p-12 text-center">
+                    <svg className="h-16 w-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <p className="text-grey font-medium mb-4">Document Preview</p>
+                    <p className="text-sm text-grey mb-6">The original PDF document is stored securely on our servers.</p>
+                    <button className="px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-medium">
+                      Download Document
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <p className="text-xs text-grey font-semibold uppercase">File Size</p>
+                      <p className="text-lg font-bold text-title-text mt-1">2.4 MB</p>
+                    </div>
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                      <p className="text-xs text-grey font-semibold uppercase">Upload Date</p>
+                      <p className="text-lg font-bold text-title-text mt-1">{selectedRegulation.uploadDate}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {detailView === 'obligations' && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <svg className="h-5 w-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 5v8a2 2 0 01-2 2h-5l-5 4v-4H4a2 2 0 01-2-2V5a2 2 0 012-2h12a2 2 0 012 2zm-11-1a1 1 0 11-2 0 1 1 0 012 0z" clipRule="evenodd" />
+                    </svg>
+                    <p className="text-sm text-blue-700"><strong>{selectedRegulation.obligationsCount}</strong> obligations identified in this regulation</p>
+                  </div>
+                  <div className="space-y-3">
+                    {[...Array(5)].map((_, i) => (
+                      <div key={i} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-title-text">Article {i + 1}: Obligation {i + 1}</h4>
+                            <p className="text-sm text-grey mt-1">Description of the regulatory obligation and its requirements...</p>
+                          </div>
+                          <span className="ml-4 px-3 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full">Mapped</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {detailView === 'history' && (
+                <div className="space-y-4">
+                  <div className="relative">
+                    {[...Array(4)].map((_, i) => (
+                      <div key={i} className="flex gap-4 pb-6">
+                        {/* Timeline dot */}
+                        <div className="flex flex-col items-center">
+                          <div className="w-3 h-3 bg-primary rounded-full mt-2" />
+                          {i < 3 && <div className="w-0.5 h-12 bg-gray-300 mt-2" />}
+                        </div>
+                        {/* Content */}
+                        <div className="flex-1 pb-4">
+                          <h4 className="font-semibold text-title-text">
+                            {i === 0 && 'Document Uploaded'}
+                            {i === 1 && 'Analysis Completed'}
+                            {i === 2 && 'Status Changed'}
+                            {i === 3 && 'Document Reviewed'}
+                          </h4>
+                          <p className="text-sm text-grey mt-1">
+                            {i === 0 && 'User uploaded the regulation document'}
+                            {i === 1 && 'AI analysis identified all obligations'}
+                            {i === 2 && 'Status changed from Draft to Active'}
+                            {i === 3 && 'Compliance team reviewed the document'}
+                          </p>
+                          <p className="text-xs text-grey mt-2">
+                            {new Date(Date.now() - i * 86400000).toLocaleDateString()} at {new Date().toLocaleTimeString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="bg-gray-50 border-t border-gray-200 px-8 py-4 flex justify-end">
+              <button
+                onClick={() => { setSelectedRegulation(null); setDetailView(null); }}
+                className="px-6 py-2.5 text-grey border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors font-medium"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
