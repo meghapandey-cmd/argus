@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import { useTaskStore, AITaskManager } from './store/taskStore'
-import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import LoginPage from './components/LoginPage'
@@ -58,8 +57,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-light-bg text-content-text">
-      <Header aiRunning={aiRunning} user={user} onLogout={handleLogout} />
-      <div className="flex h-[calc(100vh-64px)]">
+      <div className="flex h-screen">
         <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
         <main className="flex-1 overflow-auto bg-light-bg">
           <Dashboard activeTab={activeTab} user={user} />
