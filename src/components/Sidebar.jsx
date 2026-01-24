@@ -14,7 +14,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <aside className={`bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 transition-all duration-300 ${isOpen ? 'w-64' : 'w-20'} border-r border-slate-700 overflow-auto flex flex-col`}>
+    <aside className={`bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 transition-all duration-300 ${isOpen ? 'w-64' : 'w-20'} border-r border-slate-700 overflow-auto flex flex-col z-50`}>
       {/* Logo Section */}
       <div className={`p-4 flex items-center ${isOpen ? 'justify-between' : 'justify-center'}`}>
         <div className={`flex items-center ${isOpen ? 'gap-3' : ''}`}>
