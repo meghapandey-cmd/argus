@@ -25,6 +25,7 @@ export default function RegulationIntegrationTab() {
   const [processingElapsedTime, setProcessingElapsedTime] = useState('0s')
   const [isUploading, setIsUploading] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [notification, setNotification] = useState(null)
   const fileInputRef = useRef(null)
 
   // Filter and sort regulations
@@ -53,6 +54,20 @@ export default function RegulationIntegrationTab() {
   const handleInputChange = (e) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const files = e.dataTransfer.files
+    if (files && files[0]) {
+      setFormData(prev => ({ ...prev, file: files[0] }))
+    }
   }
 
   const handleUpload = async (e) => {
@@ -107,18 +122,45 @@ export default function RegulationIntegrationTab() {
 
           // Complete processing
           setTimeout(() => {
-            const newRegulation = {
-              id: `REG-${String(regulations.length + 1).padStart(3, '0')}`,
-              title: formData.title,
-              version: '1.0',
-              status: 'draft',
-              uploadDate: new Date().toISOString().split('T')[0],
-              obligationsCount: Math.floor(Math.random() * 150 + 50),
+            // Randomly decide success or failure (70% success, 30% failure)
+            const isSuccess = Math.random() > 0.3
+            
+            if (isSuccess) {
+              // Success
+              const newRegulation = {
+                id: `REG-${String(regulations.length + 1).padStart(3, '0')}`,
+                title: formData.title,
+                version: '1.0',
+                status: 'draft',
+                uploadDate: new Date().toISOString().split('T')[0],
+                obligationsCount: Math.floor(Math.random() * 150 + 50),
+              }
+
+              setRegulations(prev => [newRegulation, ...prev])
+              setNotification({
+                type: 'success',
+                title: 'Upload Successful',
+                message: `"${formData.title}" has been uploaded and analyzed successfully. ${newRegulation.obligationsCount} obligations identified.`,
+              })
+            } else {
+              // Failure
+              const errorMessages = [
+                'Failed to parse document structure. Please ensure the file is in the correct format.',
+                'Network error occurred during processing. Please try again.',
+                'Unable to extract obligations. Document may be corrupted.',
+                'Processing timeout. Please try uploading a smaller file.',
+                'Invalid document format. Only PDF, DOC, and DOCX are supported.',
+              ]
+              const randomError = errorMessages[Math.floor(Math.random() * errorMessages.length)]
+              
+              setNotification({
+                type: 'error',
+                title: 'Upload Failed',
+                message: randomError,
+              })
             }
 
-            setRegulations(prev => [newRegulation, ...prev])
-
-            // Reset form
+            // Reset form and close notification
             setTimeout(() => {
               setFormData({
                 file: null,
@@ -132,6 +174,11 @@ export default function RegulationIntegrationTab() {
               setProcessingProgress(0)
               setProcessingElapsedTime('0s')
               setIsProcessing(false)
+              
+              // Auto-dismiss notification after 5 seconds
+              setTimeout(() => {
+                setNotification(null)
+              }, 5000)
             }, 800)
           }, 500)
           return
@@ -159,6 +206,83 @@ export default function RegulationIntegrationTab() {
 
   return (
     <div className="space-y-6">
+      {/* Notification Toast */}
+      {notification && (
+        <div className={`fixed top-6 right-6 w-full max-w-md rounded-2xl shadow-2xl border overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-300 ${
+          notification.type === 'success' 
+            ? 'bg-gradient-to-br from-green-500 via-emerald-500 to-teal-600 border-green-300/50' 
+            : 'bg-gradient-to-br from-red-500 via-rose-500 to-pink-600 border-red-300/50'
+        }`}>
+          {/* Animated background blur */}
+          <div className={`absolute inset-0 opacity-20 ${
+            notification.type === 'success'
+              ? 'bg-gradient-to-r from-green-400 to-teal-400'
+              : 'bg-gradient-to-r from-red-400 to-pink-400'
+          }`} style={{ animation: 'shimmer 3s infinite' }} />
+          
+          <div className="relative px-6 py-5">
+            {/* Header with icon */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-3">
+                {/* Animated Icon */}
+                <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center font-bold text-2xl animate-bounce ${
+                  notification.type === 'success'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white/20 text-white'
+                }`}>
+                  {notification.type === 'success' ? (
+                    <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  )}
+                </div>
+                
+                {/* Title */}
+                <h3 className="font-bold text-lg text-white">
+                  {notification.title}
+                </h3>
+              </div>
+              
+              {/* Close Button */}
+              <button
+                onClick={() => setNotification(null)}
+                className="flex-shrink-0 p-1.5 rounded-lg hover:bg-white/20 transition-colors"
+              >
+                <svg className="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                </svg>
+              </button>
+            </div>
+            
+            {/* Message */}
+            <p className="text-white/95 text-sm leading-relaxed pl-15">
+              {notification.message}
+            </p>
+            
+            {/* Progress Bar */}
+            <div className="mt-4 h-1 bg-white/30 rounded-full overflow-hidden">
+              <div className="h-full bg-white rounded-full animate-shrink origin-left" style={{ animation: 'shrink 5s linear forwards' }} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add animation keyframes */}
+      <style>{`
+        @keyframes shrink {
+          from { width: 100%; }
+          to { width: 0%; }
+        }
+        @keyframes shimmer {
+          0%, 100% { opacity: 0.2; }
+          50% { opacity: 0.4; }
+        }
+      `}</style>
+
       {/* Section A: Upload Form */}
       <div className="bg-white border border-gray-200 rounded-xl p-8">
         <h2 className="text-2xl font-bold text-title-text mb-6">Upload New Regulation</h2>
@@ -171,8 +295,11 @@ export default function RegulationIntegrationTab() {
               
               {!formData.file ? (
                 /* Upload Area - Modern Gradient */
-                <div className="relative border-2 border-transparent rounded-2xl p-16 text-center hover:shadow-2xl transition-all cursor-pointer group bg-gradient-to-br from-slate-700 via-slate-800 to-slate-950 shadow-xl overflow-hidden"
+                <div 
+                  className="relative border-2 border-transparent rounded-2xl p-16 text-center hover:shadow-2xl transition-all cursor-pointer group bg-gradient-to-br from-slate-700 via-slate-800 to-slate-950 shadow-xl overflow-hidden"
                   onClick={() => fileInputRef.current?.click()}
+                  onDragOver={handleDragOver}
+                  onDrop={handleDrop}
                 >
                   {/* Animated Background */}
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-purple-600/20 to-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity" />
