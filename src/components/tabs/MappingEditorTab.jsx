@@ -464,13 +464,22 @@ export default function MappingEditorTab() {
 
         {/* Wizard Navigation */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 flex items-center justify-between">
-          <button
-            onClick={handlePrevStep}
-            disabled={step === 1}
-            className="px-6 py-2.5 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
-          >
-            ← Previous
-          </button>
+          {step === 1 ? (
+            <button
+              onClick={() => { setView('table'); setStep(1); resetWizard(); }}
+              className="px-6 py-2.5 text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors font-medium"
+            >
+              ✕ Cancel
+            </button>
+          ) : (
+            <button
+              onClick={handlePrevStep}
+              disabled={step === 1}
+              className="px-6 py-2.5 text-content-text border border-gray-300 rounded-lg hover:bg-light-grey disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+            >
+              ← Previous
+            </button>
+          )}
 
           <div className="flex gap-3">
             <button
@@ -510,6 +519,15 @@ export default function MappingEditorTab() {
   // Mappings List View
   return (
     <div className="space-y-6">
+      {/* View Selection & Controls */}
+      <div className="flex items-center justify-end">
+        <button
+          onClick={() => { setView('wizard'); setStep(1); resetWizard(); }}
+          className="px-6 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium transition-colors"
+        >
+          + Create Mapping
+        </button>
+      </div>
 
       {/* Mappings Table */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
