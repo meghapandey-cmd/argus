@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import ProgressBar, { MultiStatProgress } from '../ProgressBar'
 
 export default function RegulationIntegrationTab() {
@@ -25,6 +25,7 @@ export default function RegulationIntegrationTab() {
   const [processingElapsedTime, setProcessingElapsedTime] = useState('0s')
   const [isUploading, setIsUploading] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
+  const fileInputRef = useRef(null)
 
   // Filter and sort regulations
   let filteredRegulations = regulations.filter(reg => {
@@ -162,28 +163,120 @@ export default function RegulationIntegrationTab() {
       <div className="bg-white border border-gray-200 rounded-xl p-8">
         <h2 className="text-2xl font-bold text-title-text mb-6">Upload New Regulation</h2>
         
-        <form onSubmit={handleUpload} className="space-y-6">
+        <form onSubmit={handleUpload} className="space-y-6" id="regulationForm">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* File Upload */}
             <div className="md:col-span-2">
               <label className="block text-sm font-semibold text-title-text mb-3">Regulation Document *</label>
-              <div className="relative border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer group">
-                <input
-                  type="file"
-                  onChange={handleFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  disabled={isUploading}
-                />
-                <div className="pointer-events-none">
-                  <svg className="mx-auto h-12 w-12 text-grey mb-3" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-                    <path d="M28 8H12a4 4 0 00-4 4v28a4 4 0 004 4h24a4 4 0 004-4V20m-8-12v12m0 0l-3-3m3 3l3-3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <p className="text-sm font-medium text-title-text">
-                    {formData.file ? formData.file.name : 'Drop file here or click to select'}
-                  </p>
-                  <p className="text-xs text-grey mt-1">PDF, DOC, DOCX supported (max 50MB)</p>
+              
+              {!formData.file ? (
+                /* Upload Area - Modern Gradient */
+                <div className="relative border-2 border-transparent rounded-2xl p-16 text-center hover:shadow-2xl transition-all cursor-pointer group bg-gradient-to-br from-slate-700 via-slate-800 to-slate-950 shadow-xl overflow-hidden"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {/* Animated Background */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-purple-600/20 to-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={handleFileChange}
+                    className="hidden"
+                    disabled={isUploading}
+                    accept=".pdf,.doc,.docx"
+                  />
+                  <div className="pointer-events-none relative z-0">
+                    {/* Icon Area */}
+                    <div className="mx-auto mb-8 relative w-32 h-32 flex items-center justify-center">
+                      {/* Document Icon */}
+                      <svg className="h-28 w-28 text-blue-300 group-hover:text-blue-200 group-hover:scale-110 transition-all" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm0 2h12v10H4V5zm2 3h8v2H6V8zm0 4h8v2H6v-2z" />
+                      </svg>
+                      
+                      {/* Upload Arrow Badge */}
+                      <div className="absolute bottom-0 right-0 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-full p-4 group-hover:scale-125 transition-transform shadow-lg border-4 border-slate-800">
+                        <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                        </svg>
+                      </div>
+                    </div>
+                    
+                    <p className="text-3xl font-bold text-white mb-3">
+                      Drag & Drop
+                    </p>
+                    <p className="text-slate-200 text-lg mb-2">
+                      or <span className="font-semibold text-blue-300 group-hover:text-blue-200">choose a file</span>
+                    </p>
+                    <p className="text-slate-400 text-sm">Maximum file size 500MB • PDF, DOC, DOCX supported</p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                /* File Uploaded Display - Modern Gradient */
+                <div className="rounded-2xl p-6 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-900 hover:shadow-2xl transition-all shadow-xl border-2 border-blue-500/30 overflow-hidden relative">
+                  {/* Background Gradient Accent */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-purple-600/10 to-blue-600/10" />
+                  
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={handleFileChange}
+                    className="hidden"
+                    disabled={isUploading}
+                    accept=".pdf,.doc,.docx"
+                  />
+                  
+                  <div className="relative z-10 flex items-center justify-between gap-6">
+                    {/* File Info */}
+                    <div className="flex items-center gap-5 flex-1">
+                      {/* File Icon */}
+                      <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg border-2 border-blue-400/50 flex-shrink-0">
+                        <div className="text-center">
+                          <div className="text-white font-bold text-xs mb-1">PDF</div>
+                          <svg className="h-6 w-6 text-white/90 mx-auto" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4z" />
+                          </svg>
+                        </div>
+                      </div>
+                      
+                      <div className="text-left min-w-0">
+                        <p className="text-lg font-bold text-white truncate">{formData.file.name}</p>
+                        <p className="text-slate-300 text-sm mt-1">{(formData.file.size / (1024 * 1024)).toFixed(2)} MB</p>
+                      </div>
+                    </div>
+                    
+                    {/* Actions */}
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      {/* Change File Button */}
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          fileInputRef.current?.click()
+                        }}
+                        className="px-4 py-2.5 text-blue-300 bg-blue-600/20 hover:bg-blue-600/40 rounded-lg transition-all backdrop-blur-sm border border-blue-500/50 hover:border-blue-400 font-medium whitespace-nowrap"
+                        title="Change file"
+                      >
+                        Change
+                      </button>
+                      
+                      {/* Delete Button */}
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          setFormData(prev => ({ ...prev, file: null }))
+                        }}
+                        className="p-2.5 text-red-300 bg-red-600/20 hover:bg-red-600/40 rounded-lg transition-all backdrop-blur-sm border border-red-500/50 hover:border-red-400"
+                        title="Remove file"
+                      >
+                        <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Regulation Title */}
@@ -267,219 +360,85 @@ export default function RegulationIntegrationTab() {
             </div>
           </div>
 
-          {/* Phase 1: File Upload Progress */}
-          {isUploading && (
-            <div className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border border-blue-200 shadow-md">
-              {/* Header */}
-              <div className="mb-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="flex gap-1">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
-                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
-                  </div>
-                  <h3 className="text-lg font-bold text-blue-700">📤 Uploading File</h3>
-                </div>
-                <p className="text-sm text-grey">Transferring document to secure server...</p>
-              </div>
-
-              {/* File Info */}
-              <div className="mb-6 p-3 bg-white rounded-lg border border-blue-100">
-                <p className="text-sm font-semibold text-title-text truncate">{formData.file?.name || 'File'}</p>
-                <p className="text-xs text-grey mt-1">{formData.title} • {formData.jurisdiction}</p>
-              </div>
-
-              {/* Progress Bar */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-semibold text-title-text">Progress</span>
-                  <span className="text-lg font-bold text-blue-600">{Math.round(uploadProgress)}%</span>
-                </div>
-                <div className="relative w-full h-4 bg-white rounded-full overflow-hidden border border-blue-300">
-                  <div
-                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all duration-300 shadow-md"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                  <div className="absolute inset-0 bg-white opacity-10 animate-pulse rounded-full" />
-                </div>
-              </div>
-
-              {/* Status */}
-              <p className="text-xs text-grey text-center mt-4">
-                {uploadProgress < 50 ? '⏳ Connecting to server...' : uploadProgress < 90 ? '📤 Uploading document...' : '✓ Almost done...'}
-              </p>
-            </div>
-          )}
-
-          {/* Phase 2: AI Analysis Progress */}
-          {isProcessing && (
-            <div className="mt-8 p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border border-indigo-200 shadow-md">
-              {/* Header */}
-              <div className="mb-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="flex gap-1">
-                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
-                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
-                  </div>
-                  <h3 className="text-lg font-bold text-indigo-700">🤖 AI Analysis Running</h3>
-                </div>
-                <p className="text-sm text-grey">Processing regulatory framework with advanced AI...</p>
-              </div>
-
-              {/* Overall Progress */}
-              <div className="mb-6 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-title-text">Overall Progress</span>
-                  <span className="text-lg font-bold text-indigo-600">{Math.round(processingProgress)}%</span>
-                </div>
-                <div className="relative w-full h-4 bg-white rounded-full overflow-hidden border border-indigo-300">
-                  <div
-                    className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-300 shadow-md"
-                    style={{ width: `${processingProgress}%` }}
-                  />
-                  <div className="absolute inset-0 bg-white opacity-10 animate-pulse rounded-full" />
-                </div>
-              </div>
-
-              {/* Analysis Steps Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-                {/* Step 1: Text Extraction */}
-                <div className={`p-3 rounded-lg border-2 transition-all ${
-                  processingProgress >= 20
-                    ? 'bg-green-50 border-green-400 shadow-sm'
-                    : processingProgress >= 8
-                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
-                    : 'bg-white border-gray-300'
-                }`}>
-                  <div className="text-center">
-                    <div className="text-2xl mb-1">
-                      {processingProgress >= 20 ? '✓' : processingProgress >= 8 ? '⚡' : '○'}
+          {/* Loading Animation - Shows below form */}
+          {(isUploading || isProcessing) && (
+            <div className="mt-8 p-8 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 rounded-2xl border-2 border-blue-500/30 shadow-xl overflow-hidden relative">
+              {/* Background accent */}
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-purple-600/10 to-blue-600/10" />
+              
+              <div className="relative z-10">
+                <div className="flex items-center justify-center gap-12">
+                  {/* Animated Spinner */}
+                  <div className="flex-shrink-0">
+                    <div className="relative w-20 h-20">
+                      {/* Outer rotating circle */}
+                      <div className="absolute inset-0 border-4 border-transparent border-t-blue-500 border-r-purple-500 rounded-full animate-spin" />
+                      {/* Middle rotating circle - opposite direction */}
+                      <div className="absolute inset-2 border-4 border-transparent border-b-blue-400 border-l-purple-400 rounded-full animate-spin" style={{ animationDirection: 'reverse', animationDuration: '2.5s' }} />
+                      {/* Inner pulsing circle */}
+                      <div className="absolute inset-4 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full animate-pulse" />
                     </div>
-                    <p className="text-xs font-bold text-title-text">Text Extract</p>
-                    <p className="text-xs text-grey mt-1">Parsing</p>
                   </div>
-                </div>
 
-                {/* Step 2: Structure Analysis */}
-                <div className={`p-3 rounded-lg border-2 transition-all ${
-                  processingProgress >= 45
-                    ? 'bg-green-50 border-green-400 shadow-sm'
-                    : processingProgress >= 25
-                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
-                    : 'bg-white border-gray-300'
-                }`}>
-                  <div className="text-center">
-                    <div className="text-2xl mb-1">
-                      {processingProgress >= 45 ? '✓' : processingProgress >= 25 ? '⚡' : '○'}
+                  {/* Content */}
+                  <div className="flex-1">
+                    <h3 className="text-2xl font-bold text-white mb-2">
+                      {isUploading ? '📤 Uploading Document' : '🤖 Processing Document'}
+                    </h3>
+                    <p className="text-slate-300 mb-4">
+                      {isUploading ? 'Transferring your regulatory document to secure server...' : 'AI analyzing regulatory framework and extracting obligations...'}
+                    </p>
+                    
+                    {/* Progress Bar */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-slate-200">
+                          {isUploading ? 'Upload Progress' : 'Processing Progress'}
+                        </span>
+                        <span className="text-lg font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                          {Math.round(isUploading ? uploadProgress : processingProgress)}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden border border-slate-600">
+                        <div
+                          className={`h-full ${isUploading ? 'bg-gradient-to-r from-blue-500 to-blue-600' : 'bg-gradient-to-r from-purple-500 via-indigo-500 to-pink-500'} rounded-full transition-all duration-300 shadow-lg`}
+                          style={{ width: `${isUploading ? uploadProgress : processingProgress}%` }}
+                        />
+                      </div>
                     </div>
-                    <p className="text-xs font-bold text-title-text">Structure</p>
-                    <p className="text-xs text-grey mt-1">Analyzing</p>
+
+                    {/* Additional Info */}
+                    {isProcessing && (
+                      <p className="text-xs text-slate-400 mt-3">
+                        ⏱️ Elapsed time: <span className="text-slate-200 font-semibold">{processingElapsedTime}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
-
-                {/* Step 3: Article Mapping */}
-                <div className={`p-3 rounded-lg border-2 transition-all ${
-                  processingProgress >= 70
-                    ? 'bg-green-50 border-green-400 shadow-sm'
-                    : processingProgress >= 50
-                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
-                    : 'bg-white border-gray-300'
-                }`}>
-                  <div className="text-center">
-                    <div className="text-2xl mb-1">
-                      {processingProgress >= 70 ? '✓' : processingProgress >= 50 ? '⚡' : '○'}
-                    </div>
-                    <p className="text-xs font-bold text-title-text">Articles</p>
-                    <p className="text-xs text-grey mt-1">Mapping</p>
-                  </div>
-                </div>
-
-                {/* Step 4: Report Generation */}
-                <div className={`p-3 rounded-lg border-2 transition-all ${
-                  processingProgress >= 100
-                    ? 'bg-green-50 border-green-400 shadow-sm'
-                    : processingProgress >= 75
-                    ? 'bg-indigo-50 border-indigo-400 shadow-sm'
-                    : 'bg-white border-gray-300'
-                }`}>
-                  <div className="text-center">
-                    <div className="text-2xl mb-1">
-                      {processingProgress >= 100 ? '✓' : processingProgress >= 75 ? '⚡' : '○'}
-                    </div>
-                    <p className="text-xs font-bold text-title-text">Report</p>
-                    <p className="text-xs text-grey mt-1">Generating</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* AI Insights Panel */}
-              <div className="p-4 bg-white rounded-lg border border-purple-200 mb-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-lg">💡</span>
-                  <span className="font-semibold text-title-text text-sm">AI Status</span>
-                </div>
-                <p className="text-sm text-grey leading-relaxed">
-                  {processingProgress < 25 && (
-                    <>
-                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-                      Extracting text content from document...
-                    </>
-                  )}
-                  {processingProgress >= 25 && processingProgress < 50 && (
-                    <>
-                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-                      Analyzing document structure and identifying sections...
-                    </>
-                  )}
-                  {processingProgress >= 50 && processingProgress < 75 && (
-                    <>
-                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-                      Mapping {Math.floor(processingProgress / 3)} articles and requirements...
-                    </>
-                  )}
-                  {processingProgress >= 75 && processingProgress < 100 && (
-                    <>
-                      <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-                      Generating comprehensive analysis report...
-                    </>
-                  )}
-                  {processingProgress >= 100 && (
-                    <>
-                      <span className="inline-block text-lg mr-2">✓</span>
-                      <span className="text-green-700 font-semibold">Analysis complete! Report ready.</span>
-                    </>
-                  )}
-                </p>
-              </div>
-
-              {/* Time Info */}
-              <div className="flex items-center justify-between text-xs text-grey">
-                <span>⏱ Elapsed: {processingElapsedTime}</span>
-                <span>📊 Estimated: 2-3 minutes</span>
               </div>
             </div>
           )}
-
-          {/* Action Buttons */}
-          <div className="flex gap-3 justify-end pt-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={handleCancel}
-              disabled={isUploading || isProcessing}
-              className="px-6 py-2.5 border border-gray-300 text-title-text rounded-lg hover:bg-light-grey transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isUploading || isProcessing || !formData.file}
-              className="px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50"
-            >
-              {isUploading ? 'Uploading...' : isProcessing ? 'Processing...' : 'Upload Regulation'}
-            </button>
-          </div>
         </form>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex gap-3 justify-end">
+        <button
+          type="button"
+          onClick={handleCancel}
+          disabled={isUploading || isProcessing}
+          className="px-6 py-2.5 border border-gray-300 text-title-text rounded-lg hover:bg-light-grey transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="regulationForm"
+          disabled={isUploading || isProcessing || !formData.file}
+          className="px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50"
+        >
+          {isUploading ? 'Uploading...' : isProcessing ? 'Processing...' : 'Upload Regulation'}
+        </button>
       </div>
 
       {/* Section B: Regulation Library */}
