@@ -93,6 +93,16 @@ export default function AuditExportTab() {
 
   return (
     <div className="space-y-6">
+      {/* Create Bundle Button */}
+      <div className="flex justify-end">
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition-colors flex items-center gap-2"
+        >
+          + Create New Bundle
+        </button>
+      </div>
+
       {/* Filters Section */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h2 className="text-lg font-bold text-title-text mb-4">Bundle Library Filters</h2>
@@ -407,7 +417,7 @@ export default function AuditExportTab() {
       {/* Bundle Generation Progress Modal */}
       {showProgress && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full p-8 space-y-6">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-8 space-y-6 max-h-[90vh] overflow-y-auto">
             <div className="border-b border-gray-200 pb-4">
               <h3 className="text-2xl font-bold text-title-text mb-1">📦 Bundle Generation</h3>
               <p className="text-sm text-grey">{bundleName || 'Your audit bundle'}</p>
